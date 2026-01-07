@@ -50,23 +50,33 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             // Handle profile image path - assume uploads function logic is replicated or path is full
+            /*from
+            
+                                <div class="avatar-container avatar-md bg-primary bg-opacity-10 text-primary me-3 shadow-sm border border-light-subtle">
+                                    {% if user.profile_image %}
+                                        <img src="{{ uploads(user.profile_image) }}" class="object-fit-cover w-100 h-100" alt="{{ user.username }}">
+                                    {% else %}
+                                        <span class="fw-bold">{{ user.username|first|upper }}</span>
+                                    {% endif %}
+                                </div>
+             */
             // In JS we assume the path needs prefixing if not absolute.
             const profileImg = user.profile_image
                 ? `/uploads/${user.profile_image}`
                 : null;
 
             const imgHtml = profileImg
-                ? `<img src="${profileImg}" class="rounded-circle me-3" width="40" height="40">`
-                : `<div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;"><i class="bi bi-person text-white"></i></div>`;
+                ? `<img src="${profileImg}" class="object-fit-cover w-100 h-100" alt="${user.username}">`
+                : `<div class="fw-bold">${user.username[0].toUpperCase()}</div>`;
 
             html += `
                 <tr class="leaderboard-row row-update" data-user-id="${user.id}">
                     <td class="text-center">${rankHtml}</td>
                     <td>
-                        <div class="d-flex align-items-center">
+                        <div class="avatar-container avatar-md bg-primary bg-opacity-10 text-primary me-3 shadow-sm border border-light-subtle">
                             ${imgHtml}
-                            <span class="fw-bold">${user.username}</span>
                         </div>
+                        <span class="fw-bold">${user.username}</span>
                     </td>
                     <td class="text-end pe-4">
                         <span class="badge bg-primary rounded-pill fs-6 points-badge">${user.points}</span>

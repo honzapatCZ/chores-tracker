@@ -13,12 +13,8 @@ class HomeController extends Controller
             exit;
         }
 
-        $userModel = new \App\Models\User();
-        $leaderboard = $userModel->getLeaderboard(5);
-
         View::render('home/index', [
-            'title' => 'Chores Tracker - Domů',
-            'leaderboard' => $leaderboard
+            'title' => 'Chores Tracker - Domů'
         ]);
     }
 

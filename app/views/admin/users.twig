@@ -1,45 +1,35 @@
 {% extends 'layouts/base.twig' %}
 
 {% block content %}
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="d-flex justify-content-between align-items-center">
-            <h1 class="display-5 fw-bold">
-                <i class="bi bi-people"></i> Správa uživatelů
-            </h1>
-            <div class="btn-group">
-                <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown">
-                    <i class="bi bi-plus-circle"></i> Nový uživatel
-                </button>
-                <ul class="dropdown-menu">
-                    <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#createUserModal">
-                        <i class="bi bi-person-plus"></i> Vytvořit uživatele
-                    </a></li>
-                    <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#importUsersModal">
-                        <i class="bi bi-upload"></i> Importovat uživatele
-                    </a></li>
-                </ul>
-                <a href="{{ url('/admin/stats') }}" class="btn btn-outline-primary">
-                    <i class="bi bi-graph-up"></i> Statistiky
-                </a>
-            </div>
+<div class="row align-items-center mb-5 mt-2">
+    <div class="col-md-8">
+        <h1 class="display-5 fw-bold mb-0 lh-1 text-body-emphasis">Správa uživatelů</h1>
+        <p class="text-muted mt-3 mb-0 fs-5">Přehled, úprava rolí a správa přístupu pro všechny členy domácnosti.</p>
+    </div>
+    <div class="col-md-4 text-md-end mt-4 mt-md-0">
+        <div class="hstack gap-2 justify-content-md-end">
+
+            <button type="button" class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold" data-bs-toggle="modal" data-bs-target="#createUserModal">
+                <i class="bi bi-person-plus me-1"></i> Nový uživatel
+            </button>
         </div>
-        <p class="lead">Správa všech uživatelů v systému.</p>
     </div>
 </div>
 
-<!-- Search and Filters -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="GET" action="{{ url('/admin/users') }}" class="row g-3">
+<!-- Filters -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-body-tertiary">
+    <div class="card-body p-4">
+        <form method="GET" action="{{ url('/admin/users') }}" class="row g-3 align-items-end">
             <div class="col-md-4">
-                <label for="search" class="form-label">Hledat</label>
-                <input type="text" class="form-control" id="search" name="search" 
-                       placeholder="Jméno, email..." value="{{ search }}">
+                <label for="search" class="form-label small fw-bold text-uppercase tracking-wider text-muted">Vyhledat</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-body border-light-subtle text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control border-light-subtle bg-body" id="search" name="search" value="{{ search }}" placeholder="Jméno nebo e-mail">
+                </div>
             </div>
             <div class="col-md-3">
-                <label for="role" class="form-label">Role</label>
-                <select class="form-select" id="role" name="role">
+                <label for="role" class="form-label small fw-bold text-uppercase tracking-wider text-muted">Role</label>
+                <select class="form-select border-light-subtle" id="role" name="role">
                     <option value="">Všechny role</option>
                     <option value="user" {% if role == 'user' %}selected{% endif %}>Uživatel</option>
                     <option value="manager" {% if role == 'manager' %}selected{% endif %}>Manažer</option>
@@ -47,452 +37,258 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <label for="status" class="form-label">Stav</label>
-                <select class="form-select" id="status" name="status">
+                <label for="status" class="form-label small fw-bold text-uppercase tracking-wider text-muted">Stav</label>
+                <select class="form-select border-light-subtle" id="status" name="status">
                     <option value="">Všechny stavy</option>
                     <option value="active" {% if status == 'active' %}selected{% endif %}>Aktivní</option>
-                    <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Neaktivní</option>
+                    <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Blokován</option>
                 </select>
             </div>
-            <div class="col-md-2 d-flex align-items-end">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-funnel"></i> Filtrovat
-                </button>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-dark w-100 rounded-pill fw-bold">Filtrovat</button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Users Table -->
-<div class="card">
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead>
+<!-- User Table -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-5">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-body-tertiary">
+                <tr>
+                    <th class="ps-4 py-3 text-uppercase small tracking-wider text-muted border-0">Uživatel</th>
+                    <th class="py-3 text-uppercase small tracking-wider text-muted border-0">Role</th>
+                    <th class="py-3 text-uppercase small tracking-wider text-muted border-0 text-center">Body</th>
+                    <th class="py-3 text-uppercase small tracking-wider text-muted border-0 text-center">Stav</th>
+                    <th class="py-3 text-uppercase small tracking-wider text-muted border-0">Registrace</th>
+                    <th class="pe-4 py-3 text-end text-uppercase small tracking-wider text-muted border-0">Akce</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
                     <tr>
-                        <th>ID</th>
-                        <th>Uživatel</th>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Body</th>
-                        <th>Stav</th>
-                        <th>Registrován</th>
-                        <th>Akce</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for user in users %}
-                        <tr>
-                            <td>{{ user.id }}</td>
-                            <td>
-                                <div class="d-flex align-items-center">
+                        <td class="ps-4">
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-container avatar-md bg-primary bg-opacity-10 text-primary me-3 shadow-sm border border-light-subtle">
                                     {% if user.profile_image %}
-                                        <img src="{{ asset('uploads/' ~ user.profile_image) }}" 
-                                             class="rounded-circle me-3" width="40" height="40" 
-                                             alt="{{ user.username }}">
+                                        <img src="{{ uploads(user.profile_image) }}" class="object-fit-cover w-100 h-100">
                                     {% else %}
-                                        <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center me-3" 
-                                             style="width: 40px; height: 40px;">
-                                            <i class="bi bi-person text-white"></i>
-                                        </div>
+                                        <span class="fw-bold">{{ user.username|first|upper }}</span>
                                     {% endif %}
-                                    <div>
-                                        <strong>{{ user.username }}</strong>
-                                        <br>
-                                        <small class="text-muted">ID: {{ user.id }}</small>
-                                    </div>
                                 </div>
-                            </td>
-                            <td>{{ user.email }}</td>
-                            <td>
-                                <span class="badge bg-{{ 
-                                    user.role == 'admin' ? 'danger' : 
-                                    user.role == 'manager' ? 'warning' : 'primary' 
-                                }}">
-                                    {{ user.role|capitalize }}
-                                </span>
-                            </td>
-                            <td>
-                                <span class="badge bg-success">{{ user.points }}</span>
-                            </td>
-                            <td>
-                                {% if user.is_active %}
-                                    <span class="badge bg-success">Aktivní</span>
-                                {% else %}
-                                    <span class="badge bg-danger">Blokován</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {{ user.created_at|date('d.m.Y') }}
-                                <br>
-                                <small class="text-muted">{{ user.created_at|date('H:i') }}</small>
-                            </td>
-                            <td>
-                                <div class="btn-group btn-group-sm">
-                                    <a href="{{ url('/admin/users/' ~ user.id ~ '/edit') }}" 
-                                       class="btn btn-outline-primary" title="Upravit">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
-                                    <button type="button" class="btn btn-outline-warning" 
-                                            onclick="toggleUserStatus({{ user.id }}, {{ user.is_active ? 'false' : 'true' }})"
-                                            title="{{ user.is_active ? 'Blokovat' : 'Aktivovat' }}">
-                                        <i class="bi bi-{{ user.is_active ? 'lock' : 'unlock' }}"></i>
+                                <div class="lh-1">
+                                    <div class="fw-bold mb-1 text-body-emphasis">{{ user.username }}</div>
+                                    <small class="text-muted">{{ user.email }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if user.role == 'admin' %}
+                                <span class="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle px-3 py-2">Admin</span>
+                            {% elseif user.role == 'manager' %}
+                                <span class="badge rounded-pill bg-warning-subtle text-warning border border-warning-subtle px-3 py-2">Manažer</span>
+                            {% else %}
+                                <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">Uživatel</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <span class="fw-bold fs-6">{{ user.points }}</span> <small class="text-muted">pts</small>
+                        </td>
+                        <td class="text-center">
+                            {% if user.is_active %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3">Aktivní</span>
+                            {% else %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3">Blokován</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="small lh-1">
+                                <div>{{ user.created_at|date('d.m.Y') }}</div>
+                                <small class="text-muted mt-1 d-block">{{ user.created_at|date('H:i') }}</small>
+                            </div>
+                        </td>
+                        <td class="pe-4 text-end">
+                            <div class="btn-group shadow-sm rounded-pill overflow-hidden border border-light-subtle">
+                                <a href="{{ url('/admin/users/' ~ user.id ~ '/edit') }}" class="btn btn-sm btn-body-tertiary border-0 px-3 py-2" title="Upravit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% if user.id != currentUser.id %}
+                                    <button type="button" class="btn btn-sm btn-body-tertiary border-0 px-3 py-2 text-danger" onclick="deleteUser({{ user.id }}, '{{ user.username }}')" title="Smazat">
+                                        <i class="bi bi-trash"></i>
                                     </button>
-                                    {% if user.id != currentUser.id %}
-                                        <button type="button" class="btn btn-outline-danger" 
-                                                onclick="deleteUser({{ user.id }}, '{{ user.username }}')"
-                                                title="Smazat">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    {% else %}
-                                        <button type="button" class="btn btn-outline-secondary disabled" title="Nelze smazat vlastní účet">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    {% endif %}
-                                </div>
-                            </td>
-                        </tr>
-                    {% else %}
-                        <tr>
-                            <td colspan="8" class="text-center py-4">
-                                <i class="bi bi-people display-4 text-muted mb-3"></i>
-                                <h5>Žádní uživatelé</h5>
-                                <p class="text-muted">
-                                    {% if search or role or status %}
-                                        Žádní uživatelé neodpovídají kritériím vyhledávání.
-                                    {% else %}
-                                        V systému zatím nejsou žádní uživatelé.
-                                    {% endif %}
-                                </p>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                                {% else %}
+                                    <button class="btn btn-sm btn-body-tertiary border-0 px-3 py-2 disabled opacity-25" title="Nelze smazat vlastní účet">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 opacity-50">
+                            <i class="bi bi-people display-1 text-muted mb-3 d-block"></i>
+                            <p class="mb-0">Žádní uživatelé neodpovídají zvoleným filtrům.</p>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row g-4 mb-5">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 p-4 text-center">
+            <h2 class="fw-bold mb-1">{{ total_users }}</h2>
+            <small class="text-uppercase small tracking-wider text-muted">Celkem členů</small>
         </div>
-        
-        <!-- Pagination -->
-        {% if total_pages > 1 %}
-            <nav aria-label="Stránkování uživatelů">
-                <ul class="pagination justify-content-center">
-                    <li class="page-item {% if current_page == 1 %}disabled{% endif %}">
-                        <a class="page-link" href="?page={{ current_page - 1 }}{{ query_string }}">
-                            <i class="bi bi-chevron-left"></i>
-                        </a>
-                    </li>
-                    
-                    {% for page in 1..total_pages %}
-                        <li class="page-item {% if page == current_page %}active{% endif %}">
-                            <a class="page-link" href="?page={{ page }}{{ query_string }}">{{ page }}</a>
-                        </li>
-                    {% endfor %}
-                    
-                    <li class="page-item {% if current_page == total_pages %}disabled{% endif %}">
-                        <a class="page-link" href="?page={{ current_page + 1 }}{{ query_string }}">
-                            <i class="bi bi-chevron-right"></i>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
-        {% endif %}
-        
-        <!-- Summary -->
-        <div class="row mt-4">
-            <div class="col-md-3">
-                <div class="card bg-light">
-                    <div class="card-body text-center">
-                        <div class="h4 text-primary">{{ total_users }}</div>
-                        <small class="text-muted">Celkem uživatelů</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card bg-light">
-                    <div class="card-body text-center">
-                        <div class="h4 text-success">{{ active_users }}</div>
-                        <small class="text-muted">Aktivních</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card bg-light">
-                    <div class="card-body text-center">
-                        <div class="h4 text-warning">{{ inactive_users }}</div>
-                        <small class="text-muted">Neaktivních</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card bg-light">
-                    <div class="card-body text-center">
-                        <div class="h4 text-info">{{ total_points }}</div>
-                        <small class="text-muted">Celkem bodů</small>
-                    </div>
-                </div>
-            </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 p-4 text-center border-bottom border-success border-4">
+            <h2 class="fw-bold mb-1 text-success">{{ active_users }}</h2>
+            <small class="text-uppercase small tracking-wider text-muted">Aktivních</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 p-4 text-center border-bottom border-danger border-4">
+            <h2 class="fw-bold mb-1 text-danger">{{ inactive_users|default(0) }}</h2>
+            <small class="text-uppercase small tracking-wider text-muted">Blokovaných</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 p-4 text-center border-bottom border-primary border-4">
+            <h2 class="fw-bold mb-1 text-primary">{{ total_points }}</h2>
+            <small class="text-uppercase small tracking-wider text-muted">Celkem bodů</small>
         </div>
     </div>
 </div>
 
 <!-- Create User Modal -->
-<div class="modal fade" id="createUserModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title"><i class="bi bi-person-plus"></i> Vytvořit nového uživatele</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+<div class="modal fade" id="createUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pt-4 px-4">
+                <h5 class="modal-title fw-bold">Vytvořit nového uživatele</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavřít"></button>
             </div>
             <form method="POST" action="{{ url('/admin/users/create') }}" id="createUserForm">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="modal-body">
+                <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label for="new_username" class="form-label">Uživatelské jméno *</label>
-                        <input type="text" class="form-control" id="new_username" name="username" required>
+                        <label for="new_username" class="form-label fw-bold small text-uppercase tracking-wider">Uživatelské jméno</label>
+                        <input type="text" class="form-control rounded-3 border-light-subtle" id="new_username" name="username" required>
                     </div>
                     <div class="mb-3">
-                        <label for="new_email" class="form-label">Email *</label>
-                        <input type="email" class="form-control" id="new_email" name="email" required>
+                        <label for="new_email" class="form-label fw-bold small text-uppercase tracking-wider">E-mail</label>
+                        <input type="email" class="form-control rounded-3 border-light-subtle" id="new_email" name="email" required>
                     </div>
-                    <div class="row mb-3">
+                    <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label for="new_password" class="form-label">Heslo *</label>
-                            <input type="password" class="form-control" id="new_password" name="password" required>
+                            <label for="new_password" class="form-label fw-bold small text-uppercase tracking-wider">Heslo</label>
+                            <input type="password" class="form-control rounded-3 border-light-subtle" id="new_password" name="password" required>
                         </div>
                         <div class="col-md-6">
-                            <label for="new_confirm_password" class="form-label">Potvrzení hesla *</label>
-                            <input type="password" class="form-control" id="new_confirm_password" name="confirm_password" required>
+                            <label for="new_confirm_password" class="form-label fw-bold small text-uppercase tracking-wider">Potvrzení</label>
+                            <input type="password" class="form-control rounded-3 border-light-subtle" id="new_confirm_password" name="confirm_password" required>
                         </div>
                     </div>
-                    <div class="row mb-3">
+                    <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label for="new_role" class="form-label">Role *</label>
-                            <select class="form-select" id="new_role" name="role" required>
+                            <label for="new_role" class="form-label fw-bold small text-uppercase tracking-wider">Role</label>
+                            <select class="form-select rounded-3 border-light-subtle" id="new_role" name="role" required>
                                 <option value="user">Uživatel</option>
                                 <option value="manager">Manažer</option>
                                 <option value="admin">Administrátor</option>
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label for="new_points" class="form-label">Počáteční body</label>
-                            <input type="number" class="form-control" id="new_points" name="points" value="0" min="0">
+                            <label for="new_points" class="form-label fw-bold small text-uppercase tracking-wider">Počáteční body</label>
+                            <input type="number" class="form-control rounded-3 border-light-subtle" id="new_points" name="points" value="0" min="0">
                         </div>
                     </div>
-                    <div class="form-check mb-3">
+                    <div class="form-check form-switch mt-4">
                         <input class="form-check-input" type="checkbox" id="new_is_active" name="is_active" checked>
-                        <label class="form-check-label" for="new_is_active">Aktivní účet</label>
+                        <label class="form-check-label fw-bold small text-uppercase tracking-wider" for="new_is_active">Aktivovat účet okamžitě</label>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Zrušit</button>
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-check-circle"></i> Vytvořit uživatele
-                    </button>
+                <div class="modal-footer border-0 p-4 pt-0">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Zrušit</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">Vytvořit uživatele</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Import Users Modal -->
-<div class="modal fade" id="importUsersModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title"><i class="bi bi-upload"></i> Importovat uživatele</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="alert alert-info">
-                    <i class="bi bi-info-circle"></i>
-                    Uživatele můžete importovat z CSV souboru. Formát: username,email,password,role,points
-                </div>
-                
-                <div class="mb-4">
-                    <label for="csv_file" class="form-label">CSV soubor</label>
-                    <input type="file" class="form-control" id="csv_file" accept=".csv">
-                    <div class="form-text">
-                        Maximální velikost: 10 MB. CSV soubor musí mít hlavičku.
-                    </div>
-                </div>
-                
-                <div class="card">
-                    <div class="card-header">
-                        <h6 class="mb-0">Náhled importu</h6>
-                    </div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-sm" id="importPreview">
-                                <thead>
-                                    <tr>
-                                        <th>Uživatelské jméno</th>
-                                        <th>Email</th>
-                                        <th>Heslo</th>
-                                        <th>Role</th>
-                                        <th>Body</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <!-- Preview will be inserted here -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Zrušit</button>
-                <button type="button" class="btn btn-primary" id="importBtn" disabled>
-                    <i class="bi bi-upload"></i> Importovat
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
+
 {% endblock %}
 
 {% block scripts %}
 <script>
-// Toggle user status
+// Toggle Status
 function toggleUserStatus(userId, activate) {
-    if (confirm(activate ? 
-        'Opravdu chcete aktivovat tohoto uživatele?' : 
-        'Opravdu chcete blokovat tohoto uživatele?')) {
-        
+    if (confirm(activate ? 'Opravdu chcete aktivovat tohoto uživatele?' : 'Opravdu chcete blokovat tohoto uživatele?')) {
         const formData = new FormData();
         formData.append('csrf_token', '{{ csrf_token() }}');
-        formData.append('is_active', activate);
+        formData.append('is_active', activate ? 1 : 0);
         
-        fetch(`/admin/users/${userId}/toggle-status`, {
+        fetch(`{{ url('/admin/users/') }}${userId}/toggle-status`, {
             method: 'POST',
             body: formData
         })
         .then(response => response.json())
         .then(data => {
-            if (data.success) {
-                location.reload();
-            } else {
-                alert(data.error || 'Chyba při změně stavu.');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('Chyba při komunikaci se serverem.');
+            if (data.success) location.reload();
+            else alert(data.error || 'Chyba při změně stavu.');
         });
     }
 }
 
-// Delete user
+// Delete User
 function deleteUser(userId, username) {
-    if (confirm(`Opravdu chcete smazat uživatele "${username}"? Tato akce je nevratná!`)) {
+    if (confirm(`Opravdu chcete nenávratně smazat uživatele "${username}"?`)) {
         const formData = new FormData();
         formData.append('csrf_token', '{{ csrf_token() }}');
         
-        fetch(`/admin/users/${userId}/delete`, {
+        fetch(`{{ url('/admin/users/') }}${userId}/delete`, {
             method: 'POST',
             body: formData
         })
         .then(response => response.json())
         .then(data => {
-            if (data.success) {
-                location.reload();
-            } else {
-                alert(data.error || 'Chyba při mazání uživatele.');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('Chyba při komunikaci se serverem.');
+            if (data.success) location.reload();
+            else alert(data.error || 'Chyba při mazání.');
         });
     }
 }
 
-// CSV import preview
-document.getElementById('csv_file').addEventListener('change', function(e) {
-    const file = this.files[0];
-    const previewTable = document.getElementById('importPreview').querySelector('tbody');
-    const importBtn = document.getElementById('importBtn');
-    
-    if (file) {
-        const reader = new FileReader();
-        
-        reader.onload = function(e) {
-            const content = e.target.result;
-            const lines = content.split('\n');
-            
-            // Clear previous preview
-            previewTable.innerHTML = '';
-            
-            // Parse CSV (simple parsing)
-            for (let i = 1; i < Math.min(lines.length, 6); i++) { // Show max 5 rows
-                const cells = lines[i].split(',');
-                if (cells.length >= 5) {
-                    const row = document.createElement('tr');
-                    
-                    for (let j = 0; j < 5; j++) {
-                        const cell = document.createElement('td');
-                        cell.textContent = cells[j] || '';
-                        row.appendChild(cell);
-                    }
-                    
-                    previewTable.appendChild(row);
-                }
-            }
-            
-            if (lines.length > 1) {
-                importBtn.disabled = false;
-                
-                // Show row count
-                const rowCount = lines.length - 1;
-                const infoRow = document.createElement('tr');
-                infoRow.innerHTML = `
-                    <td colspan="5" class="text-center text-muted">
-                        <i class="bi bi-info-circle"></i>
-                        ${rowCount} uživatelů k importu
-                    </td>
-                `;
-                previewTable.appendChild(infoRow);
-            }
-        };
-        
-        reader.readAsText(file);
-    } else {
-        previewTable.innerHTML = '';
-        importBtn.disabled = true;
-    }
-});
 
-// Form validation
-document.getElementById('createUserForm').addEventListener('submit', function(e) {
-    const password = document.getElementById('new_password').value;
-    const confirmPassword = document.getElementById('new_confirm_password').value;
-    
-    if (password !== confirmPassword) {
-        e.preventDefault();
-        alert('Hesla se neshodují.');
-        return false;
-    }
-    
-    if (password.length < 6) {
-        e.preventDefault();
-        alert('Heslo musí mít alespoň 6 znaků.');
-        return false;
-    }
-});
 
-// Auto-submit filters
-document.querySelectorAll('select[name="role"], select[name="status"]').forEach(select => {
-    select.addEventListener('change', function() {
-        this.closest('form').submit();
-    });
-});
-
-// Search with debounce
+// Search & Filter Auto-submit
 let searchTimeout;
 document.getElementById('search').addEventListener('input', function() {
     clearTimeout(searchTimeout);
-    searchTimeout = setTimeout(() => {
-        this.closest('form').submit();
-    }, 500);
+    searchTimeout = setTimeout(() => this.closest('form').submit(), 600);
+});
+
+document.querySelectorAll('select').forEach(s => {
+    s.addEventListener('change', () => s.closest('form').submit());
+});
+
+// Create User Validation
+document.getElementById('createUserForm').addEventListener('submit', function(e) {
+    const p1 = document.getElementById('new_password').value;
+    const p2 = document.getElementById('new_confirm_password').value;
+    if (p1 !== p2) {
+        e.preventDefault();
+        alert('Hesla se neshodují.');
+    } else if (p1.length < 6) {
+        e.preventDefault();
+        alert('Heslo musí mít alespoň 6 znaků.');
+    }
 });
 </script>
 {% endblock %}

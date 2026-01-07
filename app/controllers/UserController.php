@@ -152,28 +152,4 @@ class UserController extends Controller
         exit;
     }
 
-    public function manage()
-    {
-        $this->requireRole('manager');
-
-        $search = $this->sanitize($_GET['search'] ?? '');
-        $role = $this->sanitize($_GET['role'] ?? '');
-
-        $userModel = new \App\Models\User();
-        $users = $userModel->getAll([
-            'role' => 'user',
-            'search' => $search
-        ]);
-
-        // Načíst statistky pro manažera
-        $stats = $userModel->getRoleStats('user');
-
-        View::render('user/manage', [
-            'title' => 'Správa uživatelů',
-            'users' => $users,
-            'stats' => $stats,
-            'search' => $search,
-            'role' => $role
-        ]);
-    }
 }

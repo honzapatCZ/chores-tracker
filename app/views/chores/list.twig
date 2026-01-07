@@ -4,54 +4,52 @@
 <div class="row mb-4">
     <div class="col-12">
         <div class="d-flex justify-content-between align-items-center">
-            <h1 class="display-5 fw-bold">
-                <i class="bi bi-list-task"></i> Seznam úkolů
+            <h1 class="display-5 fw-bold text-body-emphasis">
+                <i class="bi bi-list-task text-primary"></i> Seznam úkolů
             </h1>
             {% if hasRole('manager') or hasRole('admin') %}
-                <a href="{{ url('/chores/create') }}" class="btn btn-primary">
-                    <i class="bi bi-plus-circle"></i> Vytvořit úkol
+                <a href="{{ url('/chores/create') }}" class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold">
+                    <i class="bi bi-plus-circle me-1"></i> Vytvořit
                 </a>
             {% endif %}
         </div>
-        <p class="lead">Vyberte si z dostupných úkolů a začněte sbírat body!</p>
+        <p class="text-muted mt-3 mb-0 fs-5">Vyberte si z dostupných úkolů a začněte sbírat body!</p>
     </div>
 </div>
 
-<!-- Filters -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="GET" action="{{ url('/chores') }}" class="filter-form">
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label for="search" class="form-label">Hledat</label>
-                    <input type="text" class="form-control" id="search" name="search" 
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-body-tertiary">
+    <div class="card-body p-4">
+        <form method="GET" action="{{ url('/chores') }}" class="filter-form row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="search" class="form-label small fw-bold text-uppercase tracking-wider text-muted">Hledat</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-body border-light-subtle text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control border-light-subtle bg-body" id="search" name="search" 
                            placeholder="Název nebo popis..." value="{{ filters.search }}">
                 </div>
-                <div class="col-md-3">
-                    <label for="category" class="form-label">Kategorie</label>
-                    <select class="form-select" id="category" name="category">
-                        <option value="">Všechny kategorie</option>
-                        {% for category in categories %}
-                            <option value="{{ category.category }}" 
-                                    {% if filters.category == category.category %}selected{% endif %}>
-                                {{ category.category }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label for="status" class="form-label">Stav</label>
-                    <select class="form-select" id="status" name="status">
-                        <option value="">Všechny stavy</option>
-                        <option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Dostupné</option>
-                        <option value="verified" {% if filters.status == 'verified' %}selected{% endif %}>Ověřené</option>
-                    </select>
-                </div>
-                <div class="col-md-2 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-funnel"></i> Filtrovat
-                    </button>
-                </div>
+            </div>
+            <div class="col-md-3">
+                <label for="category" class="form-label small fw-bold text-uppercase tracking-wider text-muted">Kategorie</label>
+                <select class="form-select border-light-subtle bg-body" id="category" name="category">
+                    <option value="">Všechny kategorie</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}" 
+                                {% if filters.category == cat %}selected{% endif %}>
+                            {{ cat }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-5 d-flex gap-2">
+                <button type="submit" class="btn btn-dark flex-grow-1 rounded-pill fw-bold">
+                    <i class="bi bi-funnel me-1"></i> Filtrovat
+                </button>
+                {% if hasRole('manager') or hasRole('admin') %}
+                    <div class="form-check form-switch d-flex align-items-center mb-0">
+                        <input class="form-check-input me-2" type="checkbox" role="switch" id="inactive" name="inactive" value="1" {% if filters.inactive %}checked{% endif %}>
+                        <label class="form-check-label small fw-bold text-uppercase tracking-wider text-muted mb-0" for="inactive">Neaktivní</label>
+                    </div>
+                {% endif %}
             </div>
         </form>
     </div>
@@ -59,65 +57,115 @@
 
 <!-- Chores Grid -->
 {% if chores %}
-    <div class="row" id="choresList">
+    <div class="row g-4 mb-5" id="choresList">
         {% for chore in chores %}
-            <div class="col-lg-4 col-md-6 mb-4">
-                <div class="card h-100 chore-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <h5 class="card-title mb-0">{{ chore.title }}</h5>
-                            <span class="badge bg-primary points-badge">{{ chore.points }} bodů</span>
+            <div class="col-lg-4 col-md-6">
+                <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden chore-card position-relative transition-all hover-lift {% if chore.id in userActiveChoreIds %}border-primary-subtle bg-primary-subtle bg-opacity-10{% endif %} {% if not chore.is_active %}opacity-75 grayscale{% endif %}">
+                    {% if not chore.is_active %}
+                        <div class="position-absolute top-0 start-0 p-3 pt-2">
+                            <span class="badge rounded-pill bg-danger shadow-sm border border-white border-opacity-25 px-3">
+                                <i class="bi bi-eye-slash-fill me-1"></i> Neaktivní
+                            </span>
+                        </div>
+                    {% endif %}
+                    {% if chore.id in userActiveChoreIds %}
+                        <div class="position-absolute top-0 end-0 p-3 pt-2">
+                            <span class="badge rounded-pill bg-primary shadow-sm border border-white border-opacity-25 px-3">
+                                <i class="bi bi-person-check-fill me-1"></i> Můj úkol
+                            </span>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="card-body p-4">
+                        <!-- Card Header -->
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-2 fw-bold small">
+                                <i class="bi bi-tag-fill me-1"></i> {{ chore.category|default('Obecné') }}
+                            </span>
+                            <div class="text-end">
+                                <span class="d-block h4 fw-bold text-primary mb-0 lh-1">{{ chore.points }}</span>
+                                <small class="text-muted text-uppercase tracking-widest fw-bold" style="font-size: 0.6rem;">Bodů</small>
+                            </div>
                         </div>
                         
-                        <p class="card-text text-muted mb-3">
-                            {{ chore.description ? chore.description|slice(0, 120) ~ '...' : 'Bez popisu' }}
+                        <!-- Content -->
+                        <h5 class="fw-bold mb-3 text-body-emphasis line-clamp-1" title="{{ chore.title }}">{{ chore.title }}</h5>
+                        <p class="text-body-secondary small mb-4 line-clamp-2">
+                            {{ chore.description ? chore.description|striptags|slice(0, 100) : 'Tento úkol nemá k dispozici žádný podrobný popis.' }}
                         </p>
                         
-                        <div class="mb-3">
-                            <span class="badge bg-secondary category-badge">
-                                {{ chore.category|default('Obecné') }}
-                            </span>
-                            <small class="text-muted ms-2">
-                                <i class="bi bi-clock"></i> {{ chore.estimated_time }} min
-                            </small>
-                        </div>
-                        
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <small class="text-muted">
-                                    Vytvořil: <strong>{{ chore.created_by_name }}</strong>
-                                </small>
-                                <br>
-                                <small class="text-muted">
-                                    {{ chore.created_at|date('d.m.Y') }}
-                                </small>
-                            </div>
-                            <div class="btn-group">
-                                <a href="{{ url('/chores/' ~ chore.id) }}" class="btn btn-sm btn-outline-primary">
-                                    <i class="bi bi-eye"></i> Detail
-                                </a>
-                                {% if hasRole('manager') or hasRole('admin') %}
-                                    <a href="{{ url('/chores/' ~ chore.id ~ '/assign') }}" 
-                                       class="btn btn-sm btn-outline-success">
-                                        <i class="bi bi-person-plus"></i> Přiřadit
-                                    </a>
-                                {% endif %}
+                        <!-- Metadata Row (Progress Info) -->
+                        <div class="p-3 bg-body-tertiary rounded-4 border border-light-subtle mb-4">
+                            <div class="vstack gap-2">
+                                <div class="d-flex align-items-center small">
+                                    <i class="bi bi-calendar-check text-success me-2 opacity-75"></i>
+                                    <span class="text-muted">Naposledy:</span>
+                                    <span class="ms-auto fw-medium text-body">
+                                        {{ chore.last_completed_at ? chore.last_completed_at|date('d.m.Y') : 'Nikdy' }}
+                                    </span>
+                                </div>
+                                <div class="d-flex align-items-center small">
+                                    <i class="bi bi-activity text-info me-2 opacity-75"></i>
+                                    <span class="text-muted">Stav:</span>
+                                    <span class="ms-auto">
+                                        {% if chore.in_progress_user %}
+                                            <span class="badge rounded-pill bg-info-subtle text-info border border-info-subtle fw-bold" style="font-size: 0.65rem;">
+                                                Probíhá ({{ chore.in_progress_user }})
+                                            </span>
+                                        {% else %}
+                                            <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle fw-bold" style="font-size: 0.65rem;">
+                                                Volný
+                                            </span>
+                                        {% endif %}
+                                    </span>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <div class="card-footer bg-transparent">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div class="text-muted small">
-                                <i class="bi bi-arrow-repeat"></i>
+
+                        <!-- Icons Metadata -->
+                        <div class="hstack gap-3 mb-4 text-muted small px-1">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-clock me-1 text-primary opacity-75"></i> {{ chore.estimated_time }} min
+                            </div>
+                            <div class="vr opacity-10"></div>
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-arrow-repeat me-1 text-primary opacity-75"></i>
                                 {{ chore.frequency == 'daily' ? 'Denně' : 
                                    chore.frequency == 'weekly' ? 'Týdně' : 
                                    chore.frequency == 'monthly' ? 'Měsíčně' : 'Jednou' }}
                             </div>
-                            {% if chore.id in assigned_chores %}
-                                <span class="badge bg-success">Již přiřazeno</span>
-                            {% else %}
-                                <span class="badge bg-warning">Dostupné</span>
-                            {% endif %}
+                        </div>
+                        
+                        <!-- Actions -->
+                        <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-container avatar-xs bg-secondary bg-opacity-10 me-2 border border-light-subtle">
+                                    <i class="bi bi-person text-secondary" style="font-size: 0.7rem;"></i>
+                                </div>
+                                <small class="text-muted" style="font-size: 0.75rem;">{{ chore.created_by_name }}</small>
+                            </div>
+                            
+                            <div class="btn-group shadow-sm rounded-pill overflow-hidden border border-light-subtle bg-body">
+                                <a href="{{ url('/chores/' ~ chore.id) }}" class="btn btn-sm btn-body-tertiary border-0 px-3 py-2" title="Detail">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                
+                                {% if chore.id in userActiveChoreIds %}
+                                    <form method="POST" action="{{ url('/chores/' ~ chore.id ~ '/complete') }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-body-tertiary border-0 px-3 py-2 text-success" title="Dokončit">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <form method="POST" action="{{ url('/chores/' ~ chore.id ~ '/take') }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-body-tertiary border-0 px-3 py-2 text-primary" title="Vzít úkol">
+                                            <i class="bi bi-plus"></i>
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -127,22 +175,22 @@
     
     <!-- Pagination -->
     {% if totalPages > 1 %}
-        <nav aria-label="Stránkování úkolů">
-            <ul class="pagination justify-content-center">
+        <nav aria-label="Stránkování úkolů" class="mb-5">
+            <ul class="pagination pagination-sm justify-content-center gap-2">
                 <li class="page-item {% if currentPage == 1 %}disabled{% endif %}">
-                    <a class="page-link" href="?page={{ currentPage - 1 }}&{{ queryString }}">
+                    <a class="page-link rounded-3 border-0 bg-body-tertiary shadow-sm px-3" href="?page={{ currentPage - 1 }}&{{ queryString }}" aria-label="Předchozí">
                         <i class="bi bi-chevron-left"></i>
                     </a>
                 </li>
                 
                 {% for page in 1..totalPages %}
                     <li class="page-item {% if page == currentPage %}active{% endif %}">
-                        <a class="page-link" href="?page={{ page }}&{{ queryString }}">{{ page }}</a>
+                        <a class="page-link rounded-3 border-0 bg-body-tertiary shadow-sm px-3" href="?page={{ page }}&{{ queryString }}">{{ page }}</a>
                     </li>
                 {% endfor %}
                 
                 <li class="page-item {% if currentPage == totalPages %}disabled{% endif %}">
-                    <a class="page-link" href="?page={{ currentPage + 1 }}&{{ queryString }}">
+                    <a class="page-link rounded-3 border-0 bg-body-tertiary shadow-sm px-3" href="?page={{ currentPage + 1 }}&{{ queryString }}" aria-label="Další">
                         <i class="bi bi-chevron-right"></i>
                     </a>
                 </li>
@@ -150,81 +198,62 @@
         </nav>
     {% endif %}
 {% else %}
-    <div class="text-center py-5">
+    <div class="text-center py-5 bg-body-tertiary rounded-4 border border-dashed mb-5">
         <i class="bi bi-clipboard-x display-1 text-muted mb-4"></i>
-        <h3>Žádné úkoly nenalezeny</h3>
-        <p class="lead mb-4">
+        <h3 class="fw-bold">Žádné úkoly nenalezeny</h3>
+        <p class="text-muted mb-4">
             {% if filters.search or filters.category or filters.status %}
                 Zkuste změnit kritéria vyhledávání.
             {% else %}
                 Zatím nejsou k dispozici žádné úkoly.
-                {% if hasRole('manager') or hasRole('admin') %}
-                    Vytvořte první úkol!
-                {% endif %}
             {% endif %}
         </p>
-        <div class="d-grid gap-2 d-md-flex justify-content-md-center">
-            <a href="{{ url('/chores') }}" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-clockwise"></i> Zrušit filtry
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{{ url('/chores') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-clockwise me-1"></i> Zrušit filtry
             </a>
             {% if hasRole('manager') or hasRole('admin') %}
-                <a href="{{ url('/chores/create') }}" class="btn btn-primary">
-                    <i class="bi bi-plus-circle"></i> Vytvořit úkol
+                <a href="{{ url('/chores/create') }}" class="btn btn-primary rounded-pill px-4">
+                    <i class="bi bi-plus-circle me-1"></i> Vytvořit úkol
                 </a>
             {% endif %}
         </div>
     </div>
 {% endif %}
 
-<!-- Stats -->
-<div class="row mt-5">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-graph-up"></i> Statistiky úkolů</h5>
-            </div>
-            <div class="card-body">
-                <div class="row text-center">
-                    <div class="col-md-3 mb-3">
-                        <div class="display-6 text-primary">{{ totalChores }}</div>
-                        <small class="text-muted">Celkem úkolů</small>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <div class="display-6 text-success">{{ availableChores }}</div>
-                        <small class="text-muted">Dostupné úkoly</small>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <div class="display-6 text-warning">{{ avgPoints|round }}</div>
-                        <small class="text-muted">Průměr bodů/úkol</small>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <div class="display-6 text-info">{{ totalCategories }}</div>
-                        <small class="text-muted">Kategorií</small>
-                    </div>
-                </div>
-            </div>
+<div class="row g-4 text-center">
+    <div class="col-6 col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100 p-3 bg-body-tertiary border border-light-subtle transition-base card-hover">
+            <div class="h3 fw-bold text-primary mb-1">{{ totalChores }}</div>
+            <div class="small fw-bold text-muted text-uppercase tracking-widest" style="font-size: 0.6rem;">Celkem úkolů</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100 p-3 bg-body-tertiary border border-light-subtle transition-base card-hover">
+            <div class="h3 fw-bold text-warning mb-1">{{ avgPoints|round }}</div>
+            <div class="small fw-bold text-muted text-uppercase tracking-widest" style="font-size: 0.6rem;">Průměr bodů</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100 p-3 bg-body-tertiary border border-light-subtle transition-base card-hover">
+            <div class="h3 fw-bold text-info mb-1">{{ totalCategories }}</div>
+            <div class="small fw-bold text-muted text-uppercase tracking-widest" style="font-size: 0.6rem;">Kategorie</div>
         </div>
     </div>
 </div>
 {% endblock %}
 
+{% block styles %}
+<style>
+    .grayscale {
+        filter: grayscale(1);
+    }
+</style>
+{% endblock %}
+
 {% block scripts %}
 <script>
-// Make chore cards clickable
 document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('.chore-card').forEach(card => {
-        card.style.cursor = 'pointer';
-        card.addEventListener('click', function(e) {
-            // Don't trigger if clicking a button or link
-            if (!e.target.closest('a') && !e.target.closest('button')) {
-                const link = this.querySelector('a[href*="/chores/"]');
-                if (link) {
-                    window.location.href = link.href;
-                }
-            }
-        });
-    });
-    
     // Filter form auto-submit
     document.querySelectorAll('.filter-form select').forEach(select => {
         select.addEventListener('change', function() {
@@ -245,25 +274,4 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
-
-<style>
-.chore-card {
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.chore-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-}
-
-.points-badge {
-    font-size: 0.9rem;
-    padding: 0.4em 0.8em;
-}
-
-.category-badge {
-    font-size: 0.8rem;
-    text-transform: uppercase;
-}
-</style>
 {% endblock %}

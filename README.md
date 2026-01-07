@@ -5,9 +5,9 @@ A simple PHP application for tracking household chores and assigning them to fam
 ## Features
 
 - **Role-based Access Control**: Admins, Managers, and Users.
-- **Chore Management**: Create, assign, and verify chores.
-- **Points System**: Earn points for completed chores, leaderboard.
-- **Notifications**: Real-time updates on assignments and status changes.
+- **Chore Management**: Create, and complete chores.
+- **Points System**: Earn points for completed chores.
+- **Leaderboard**: Leaderboard of users with most points.
 - **Dashboard**: Overview of activities and stats.
 
 ## Requirements
@@ -16,6 +16,7 @@ A simple PHP application for tracking household chores and assigning them to fam
 - MySQL 8.0+
 - Web Server (Apache/Nginx)
 - Composer
+- Docker (optional)
 
 ## Installation
 
@@ -31,13 +32,13 @@ A simple PHP application for tracking household chores and assigning them to fam
     Update `.env` with your database credentials.
 4.  Import database schema:
     - Run the scripts in `sql/database.sql`.
-5.  Start the server (using built-in PHP server for development):
+5.  Start the server (using built-in PHP server for example):
     ```bash
     cd public
     php -S localhost:8080
     ```
 
-## Docker
+## Quick start with Docker (for development)
 
 1.  Build and run containers:
     ```bash
@@ -45,9 +46,13 @@ A simple PHP application for tracking household chores and assigning them to fam
     ```
 2.  Access the application at `http://localhost:8080`.
 
+### Use in production
+
+Create and modify `docker-compose.local.yml` file to use your production environment variables. You will need to change DB, path, etc.
+
 ## Directory Structure
 
-- `app/`: Core application logic (Controllers, Models, Views).
+- `app/`: Core application PHP logic (Controllers, Models, Views).
 - `config/`: Configuration files.
 - `public/`: Web entry point and assets.
 - `sql/`: Database schemas.

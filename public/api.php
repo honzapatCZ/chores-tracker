@@ -33,8 +33,7 @@ $router = new Router();
 // API routes
 $router->add('/chores', 'ApiController', 'getChores', 'GET');
 $router->add('/chores/{id}', 'ApiController', 'getChore', 'GET');
-$router->add('/users/{id}/stats', 'ApiController', 'getUserStats', 'GET');
-$router->add('/notifications', 'ApiController', 'getNotifications', 'GET');
+$router->add('/leaderboard', 'ApiController', 'getPublicStats', 'GET');
 
 // Dispatch API route
 $router->dispatch($apiPath, $requestMethod);

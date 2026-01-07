@@ -24,7 +24,7 @@ class DashboardController extends Controller
         // Načíst aktuální úkoly
         $allChores = $choreModel->getUserChores($userId);
         $currentChores = array_filter($allChores, function ($c) {
-            return in_array($c['status'], ['pending', 'in_progress']) &&
+            return $c['status'] === 'in_progress' &&
                 ($c['due_date'] === null || $c['due_date'] >= date('Y-m-d'));
         });
         // Sort and limit

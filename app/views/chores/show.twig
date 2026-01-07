@@ -1,431 +1,265 @@
 {% extends 'layouts/base.twig' %}
 
 {% block content %}
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="d-flex justify-content-between align-items-center">
-            <div>
-                <nav aria-label="breadcrumb">
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="{{ url('/chores') }}">Úkoly</a></li>
-                        <li class="breadcrumb-item active" aria-current="page">{{ chore.title }}</li>
-                    </ol>
-                </nav>
-                <h1 class="display-5 fw-bold">{{ chore.title }}</h1>
-            </div>
-            <div class="btn-group">
-                <a href="{{ url('/chores') }}" class="btn btn-outline-secondary">
-                    <i class="bi bi-arrow-left"></i> Zpět
+<div class="row align-items-center mb-5 mt-2">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item small text-uppercase tracking-wider"><a href="{{ url('/chores') }}" class="text-decoration-none">Úkoly</a></li>
+                <li class="breadcrumb-item active small text-uppercase tracking-wider" aria-current="page">{{ chore.title }}</li>
+            </ol>
+        </nav>
+        <h1 class="display-5 fw-bold mb-0 lh-1 text-body-emphasis">{{ chore.title }}</h1>
+    </div>
+    <div class="col-md-4 text-md-end mt-4 mt-md-0">
+        <div class="hstack gap-2 justify-content-md-end">
+            <a href="{{ url('/chores') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-left me-1"></i> Zpět
+            </a>
+            {% if hasRole('manager') or hasRole('admin') %}
+                <form method="POST" action="{{ url('/chores/' ~ chore.id ~ '/toggle-active') }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-{{ chore.is_active ? 'warning' : 'success' }} rounded-pill px-4 shadow-sm">
+                        <i class="bi bi-{{ chore.is_active ? 'eye-slash' : 'eye' }} me-1"></i>
+                        {{ chore.is_active ? 'Deaktivovat' : 'Aktivovat' }}
+                    </button>
+                </form>
+                <a href="{{ url('/chores/' ~ chore.id ~ '/edit') }}" class="btn btn-primary rounded-pill px-4 shadow-sm">
+                    <i class="bi bi-pencil me-1"></i> Upravit
                 </a>
-                {% if hasRole('manager') or hasRole('admin') %}
-                    <a href="{{ url('/chores/' ~ chore.id ~ '/edit') }}" class="btn btn-outline-primary">
-                        <i class="bi bi-pencil"></i> Upravit
-                    </a>
-
-                {% endif %}
-            </div>
+            {% endif %}
         </div>
     </div>
 </div>
 
-<div class="row">
+<div class="row g-4">
     <!-- Main Content -->
     <div class="col-lg-8">
-        <div class="card mb-4">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-4">
-                    <div>
-                        <h5 class="card-title">Popis úkolu</h5>
-                        {% if chore.description %}
-                            <div class="chore-description mt-3">
-                                {{ chore.description|raw }}
-                            </div>
-                        {% else %}
-                            <p class="text-muted">Tento úkol nemá popis.</p>
-                        {% endif %}
-                    </div>
-                    <div class="text-center">
-                        <div class="display-6 text-primary mb-1">{{ chore.points }}</div>
-                        <small class="text-muted">bodů</small>
-                    </div>
-                </div>
-                
-                <div class="row mt-4">
-                    <div class="col-md-6">
-                        <h6><i class="bi bi-info-circle me-2"></i>Detaily</h6>
-                        <ul class="list-unstyled">
-                            <li class="mb-2">
-                                <i class="bi bi-grid-3x3 text-primary me-2"></i>
-                                <strong>Kategorie:</strong>
-                                <span class="badge bg-secondary ms-2">{{ chore.category|default('Obecné') }}</span>
-                            </li>
-                            <li class="mb-2">
-                                <i class="bi bi-arrow-repeat text-primary me-2"></i>
-                                <strong>Frekvence:</strong>
-                                {% if chore.frequency == 'daily' %}
-                                    <span class="badge bg-info">Denně</span>
-                                {% elseif chore.frequency == 'weekly' %}
-                                    <span class="badge bg-info">Týdně</span>
-                                {% elseif chore.frequency == 'monthly' %}
-                                    <span class="badge bg-info">Měsíčně</span>
-                                {% else %}
-                                    <span class="badge bg-secondary">Jednou</span>
-                                {% endif %}
-                            </li>
-                            <li class="mb-2">
-                                <i class="bi bi-clock text-primary me-2"></i>
-                                <strong>Čas:</strong> {{ chore.estimated_time }} minut
-                            </li>
-                        </ul>
-                    </div>
-                    <div class="col-md-6">
-                        <h6><i class="bi bi-person-circle me-2"></i>Informace</h6>
-                        <ul class="list-unstyled">
-                            <li class="mb-2">
-                                <i class="bi bi-person-plus text-primary me-2"></i>
-                                <strong>Vytvořil:</strong> {{ chore.created_by_name }}
-                            </li>
-                            <li class="mb-2">
-                                <i class="bi bi-calendar-plus text-primary me-2"></i>
-                                <strong>Vytvořeno:</strong> {{ chore.created_at|date('d.m.Y H:i') }}
-                            </li>
-                            <li class="mb-2">
-                                <i class="bi bi-calendar-check text-primary me-2"></i>
-                                <strong>Aktivní:</strong>
-                                {% if chore.is_active %}
-                                    <span class="badge bg-success">Ano</span>
-                                {% else %}
-                                    <span class="badge bg-danger">Ne</span>
-                                {% endif %}
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Assignment Status -->
-        {% if assigned %}
-            <div class="card mb-4">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="bi bi-person-check"></i> Váš stav</h5>
-                </div>
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="col-md-4 text-center">
-                            {% set status_icons = {
-                                'pending': ['bi-hourglass text-warning', 'Čeká na zahájení'],
-                                'in_progress': ['bi-play-circle text-info', 'Probíhá'],
-                                'completed': ['bi-check-circle text-primary', 'Dokončeno'],
-                                'verified': ['bi-shield-check text-success', 'Ověřeno'],
-                                'rejected': ['bi-x-circle text-danger', 'Zamítnuto']
-                            } %}
-                            <i class="bi {{ status_icons[assigned.status][0] }} display-4"></i>
-                            <h5 class="mt-2">{{ status_icons[assigned.status][1] }}</h5>
-                        </div>
-                        <div class="col-md-8">
-                            <div class="row">
-                                <div class="col-6">
-                                    <small class="text-muted">Přiřazeno</small>
-                                    <p class="mb-1">{{ assigned.assigned_at|date('d.m.Y') }}</p>
-                                </div>
-                                {% if assigned.due_date %}
-                                    <div class="col-6">
-                                        <small class="text-muted">Termín</small>
-                                        <p class="mb-1 {{ assigned.due_date < 'now'|date('Y-m-d') and assigned.status in ['pending', 'in_progress'] ? 'text-danger' : '' }}">
-                                            {{ assigned.due_date|date('d.m.Y') }}
-                                            {% if assigned.due_date < 'now'|date('Y-m-d') and assigned.status in ['pending', 'in_progress'] %}
-                                                <br><small class="text-danger">Po termínu!</small>
-                                            {% endif %}
-                                        </p>
-                                    </div>
-                                {% endif %}
-                                {% if assigned.completed_at %}
-                                    <div class="col-6">
-                                        <small class="text-muted">Dokončeno</small>
-                                        <p class="mb-1">{{ assigned.completed_at|date('d.m.Y H:i') }}</p>
-                                    </div>
-                                {% endif %}
-                                {% if assigned.rating %}
-                                    <div class="col-6">
-                                        <small class="text-muted">Hodnocení</small>
-                                        <div class="rating-stars">
-                                            {% for i in 1..5 %}
-                                                <i class="bi bi-star{{ i <= assigned.rating ? '-fill' : '' }} text-warning"></i>
-                                            {% endfor %}
-                                        </div>
-                                    </div>
-                                {% endif %}
-                            </div>
-                            
-                            {% if assigned.status == 'pending' %}
-                                <div class="mt-3">
-                                    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#completeModal">
-                                        <i class="bi bi-check-circle"></i> Označit jako hotové
-                                    </button>
-                                </div>
-                            {% endif %}
-                            
-                            {% if assigned.notes %}
-                                <div class="mt-3">
-                                    <h6>Poznámky:</h6>
-                                    <p class="mb-0">{{ assigned.notes }}</p>
-                                </div>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        {% elseif hasRole('manager') or hasRole('admin') %}
-            <div class="card mb-4">
-                <div class="card-body text-center">
-                    <i class="bi bi-person-plus display-4 text-muted mb-3"></i>
-                    <h5>Úkol není přiřazen</h5>
-                    <p class="text-muted">Tento úkol zatím nemá přiřazeného uživatele.</p>
-                    <form method="POST" action="{{ url('/chores/' ~ chore.id ~ '/take') }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-primary">
-                             <i class="bi bi-hand-index"></i> Vzít si úkol (Tento úkol zvládnu)
-                        </button>
-                    </form>
-                </div>
-            </div>
-        {% elseif not assigned %}
-            <div class="card mb-4">
-                <div class="card-body text-center">
-                    <i class="bi bi-hand-index display-4 text-primary mb-3"></i>
-                    <h5>Chcete tento úkol?</h5>
-                    <p class="text-muted">Můžete si tento úkol vzít a začít na něm pracovat.</p>
-                    <form method="POST" action="{{ url('/chores/' ~ chore.id ~ '/take') }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-check2-circle"></i> Vzít úkol
-                        </button>
-                    </form>
+        {% if not chore.is_active %}
+            <div class="alert alert-danger rounded-4 border-0 shadow-sm d-flex align-items-center p-4 mb-4">
+                <i class="bi bi-exclamation-triangle-fill fs-3 me-3"></i>
+                <div>
+                    <h5 class="alert-heading fw-bold mb-1">Tento úkol je neaktivní</h5>
+                    <p class="mb-0">Uživatelé tento úkol neuvidí v seznamu a nemohou jej plnit.</p>
                 </div>
             </div>
         {% endif %}
-        
-        <!-- Reviews -->
-        {% if reviews %}
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0"><i class="bi bi-star"></i> Hodnocení ostatních</h5>
+
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+            <div class="card-body p-4 p-md-5">
+                <!-- Header Stats -->
+                <div class="d-flex flex-wrap gap-3 mb-5">
+                    <div class="px-4 py-2 bg-primary bg-opacity-10 rounded-pill border border-primary-subtle d-inline-flex align-items-center">
+                        <i class="bi bi-tag-fill text-primary me-2"></i>
+                        <span class="fw-bold text-primary">{{ chore.category|default('Obecné') }}</span>
+                    </div>
+                    <div class="px-4 py-2 bg-warning bg-opacity-10 rounded-pill border border-warning-subtle d-inline-flex align-items-center">
+                        <i class="bi bi-star-fill text-warning me-2"></i>
+                        <span class="fw-bold text-warning">{{ chore.points }} bodů</span>
+                    </div>
+                    <div class="px-4 py-2 bg-secondary bg-opacity-10 rounded-pill border border-secondary-subtle d-inline-flex align-items-center">
+                        <i class="bi bi-clock-fill text-secondary me-2"></i>
+                        <span class="fw-bold text-secondary">{{ chore.estimated_time }} min</span>
+                    </div>
+                    <div class="px-4 py-2 bg-secondary bg-opacity-10 rounded-pill border border-secondary-subtle d-inline-flex align-items-center">
+                        <i class="bi bi-calendar-fill text-secondary me-2"></i>
+                        <span class="fw-bold text-secondary">{% if chore.frequency == 'daily' %}Denně
+                                    {% elseif chore.frequency == 'weekly' %}Týdně
+                                    {% elseif chore.frequency == 'monthly' %}Měsíčně
+                                    {% else %}Jednou{% endif %}</span>
+                    </div>
                 </div>
-                <div class="card-body">
-                    <div class="row">
-                        {% for review in reviews %}
-                            <div class="col-md-6 mb-3">
-                                <div class="card h-100">
-                                    <div class="card-body">
-                                        <div class="d-flex align-items-center mb-3">
-                                            {% if review.profile_image %}
-                                                <img src="{{ uploads(review.profile_image) }}" 
-                                                     class="rounded-circle me-3" width="50" height="50" 
-                                                     alt="{{ review.username }}">
-                                            {% else %}
-                                                <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center me-3" 
-                                                     style="width: 50px; height: 50px;">
-                                                    <i class="bi bi-person text-white"></i>
-                                                </div>
-                                            {% endif %}
-                                            <div>
-                                                <h6 class="mb-0">{{ review.username }}</h6>
-                                                <small class="text-muted">{{ review.completed_at|date('d.m.Y') }}</small>
-                                            </div>
+
+                <div class="mb-5">
+                    <h5 class="fw-bold text-body-emphasis mb-4">
+                        <i class="bi bi-card-text text-primary me-2"></i> Popis úkolu
+                    </h5>
+                    {% if chore.description %}
+                        <div class="p-0 fs-5 lh-base text-body-secondary chore-description">
+                            {{ chore.description|raw }}
+                        </div>
+                    {% else %}
+                        <div class="bg-body-tertiary p-5 rounded-4 text-center border-dashed">
+                            <i class="bi bi-chat-left-dots display-4 text-muted mb-3 d-block"></i>
+                            <p class="text-muted mb-0">Tento úkol nemá k dispozici žádný podrobný popis.</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <hr class="my-5 opacity-10">
+
+                <div class="row g-4 mb-5">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="avatar-container avatar-sm bg-body-tertiary text-muted me-3 border">
+                                <i class="bi bi-person"></i>
+                            </div>
+                            <div>
+                                <small class="text-muted d-block lh-1 mb-1">Autor</small>
+                                <span class="fw-medium">{{ chore.created_by_name }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="avatar-container avatar-sm bg-body-tertiary text-muted me-3 border">
+                                <i class="bi bi-calendar-event"></i>
+                            </div>
+                            <div>
+                                <small class="text-muted d-block lh-1 mb-1">Vytvořeno</small>
+                                <span class="fw-medium">{{ chore.created_at|date('d.m.Y') }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Activity History -->
+                <h5 class="fw-bold mb-4 text-body-emphasis">
+                    <i class="bi bi-clock-history text-primary me-2"></i> Poslední aktivita
+                </h5>
+                {% if activity %}
+                    <div class="vstack gap-3">
+                        {% for item in activity|slice(0, 10) %}
+                            <div class="d-flex align-items-center p-3 rounded-4 bg-body-tertiary border border-light-subtle">
+                                <div class="avatar-container avatar-md bg-primary bg-opacity-10 text-primary me-3 shadow-sm border border-light-subtle">
+                                    {% if item.profile_image %}
+                                        <img src="{{ uploads(item.profile_image) }}" class="object-fit-cover w-100 h-100">
+                                    {% else %}
+                                        <span class="fw-bold">{{ item.username|first|upper }}</span>
+                                    {% endif %}
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <span class="fw-bold d-block text-body-emphasis">{{ item.username }}</span>
+                                            <small class="text-muted">
+                                                {% if item.status == 'completed' %}
+                                                    Splnil(a) tento úkol
+                                                {% else %}
+                                                    Pracuje na tomto úkolu
+                                                {% endif %}
+                                            </small>
                                         </div>
-                                        <div class="rating-stars mb-2">
-                                            {% for i in 1..5 %}
-                                                <i class="bi bi-star{{ i <= review.rating ? '-fill' : '' }} text-warning"></i>
-                                            {% endfor %}
-                                        </div>
-                                        {% if review.notes %}
-                                            <p class="mb-0">{{ review.notes }}</p>
-                                        {% endif %}
+                                        <small class="text-muted opacity-75">
+                                            {{ (item.completed_at ? item.completed_at : item.assigned_at)|date('d.m.Y H:i') }}
+                                        </small>
                                     </div>
+                                </div>
+                                <div class="ms-3">
+                                    <span class="badge rounded-pill bg-{{ item.status == 'completed' ? 'success' : 'info' }}-subtle text-{{ item.status == 'completed' ? 'success' : 'info' }} border border-{{ item.status == 'completed' ? 'success' : 'info' }}-subtle px-3 py-1">
+                                        {{ item.status == 'completed' ? 'Splněno' : 'Probíhá' }}
+                                    </span>
                                 </div>
                             </div>
                         {% endfor %}
                     </div>
-                </div>
+                {% else %}
+                    <div class="text-center py-4 opacity-50 bg-body-tertiary rounded-4 border border-dashed">
+                        <p class="mb-0">Zatím žádná aktivita.</p>
+                    </div>
+                {% endif %}
             </div>
-        {% endif %}
+        </div>
     </div>
     
     <!-- Sidebar -->
     <div class="col-lg-4">
-        <!-- Statistics -->
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-graph-up"></i> Statistiky</h5>
-            </div>
-            <div class="card-body">
-                <div class="row text-center">
-                    <div class="col-6 mb-3">
-                        <div class="display-6 text-primary">{{ stats.total_assignments|default(0) }}</div>
-                        <small class="text-muted">Přiřazení</small>
+        <!-- Actions -->
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-body">
+            <div class="card-body p-4">
+                {% if assigned %}
+                    <div class="bg-primary bg-gradient text-white p-4 rounded-4 shadow-sm mb-4">
+                        <h5 class="fw-bold mb-3"><i class="bi bi-stars me-2"></i>Máte tento úkol!</h5>
+                        {% if assigned.status == 'in_progress' %}
+                            <form method="POST" action="{{ url('/chores/' ~ chore.id ~ '/complete') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-light w-100 rounded-pill py-2 fw-bold text-primary shadow-sm hover-translate-y">
+                                    <i class="bi bi-check2-circle me-1"></i> Hotovo
+                                </button>
+                            </form>
+                        {% else %}
+                            <div class="badge w-100 rounded-pill bg-white bg-opacity-25 text-white py-2 fs-6 border border-white border-opacity-25">
+                                <i class="bi bi-check-lg me-1"></i> Splněno
+                            </div>
+                        {% endif %}
                     </div>
-                    <div class="col-6 mb-3">
-                        <div class="display-6 text-success">{{ stats.completed_count|default(0) }}</div>
-                        <small class="text-muted">Dokončeno</small>
-                    </div>
-                    <div class="col-6">
-                        <div class="display-6 text-warning">{{ stats.average_rating|default(0)|number_format(1) }}</div>
-                        <small class="text-muted">Hodnocení</small>
-                    </div>
-                    <div class="col-6">
-                        {% set avg_hours = stats.avg_completion_hours|default(0) %}
-                        <div class="display-6 text-info">
-                            {% if avg_hours < 24 %}
-                                {{ avg_hours|round }}h
-                            {% else %}
-                                {{ (avg_hours / 24)|round }}d
-                            {% endif %}
-                        </div>
-                        <small class="text-muted">Průměrný čas</small>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Similar Chores -->
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-arrow-right"></i> Podobné úkoly</h5>
-            </div>
-            <div class="card-body">
-                {% if similar_chores %}
-                    <div class="list-group list-group-flush">
-                        {% for similar in similar_chores %}
-                            <a href="{{ url('/chores/' ~ similar.id) }}" class="list-group-item list-group-item-action">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h6 class="mb-1">{{ similar.title }}</h6>
-                                        <small class="text-muted">{{ similar.category }}</small>
-                                    </div>
-                                    <span class="badge bg-primary">{{ similar.points }}</span>
-                                </div>
-                            </a>
-                        {% endfor %}
+                {% elseif chore.is_active %}
+                    <div class="p-2">
+                        <h5 class="fw-bold mb-3 text-body-emphasis">Přijmout úkol</h5>
+                        <p class="text-muted small mb-4">Získejte {{ chore.points }} bodů za splnění tohoto úkolu.</p>
+                        <form method="POST" action="{{ url('/chores/' ~ chore.id ~ '/take') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-primary w-100 rounded-pill py-3 shadow-sm fw-bold hover-translate-y">
+                                 <i class="bi bi-plus-circle me-2"></i> Vzít úkol
+                            </button>
+                        </form>
                     </div>
                 {% else %}
-                    <p class="text-muted mb-0">Žádné podobné úkoly</p>
+                    <div class="p-2 text-center py-4 bg-body-tertiary rounded-4 border-dashed opacity-75">
+                        <i class="bi bi-lock-fill display-6 text-muted mb-2"></i>
+                        <p class="text-muted small mb-0 fw-bold text-uppercase tracking-wider">Úkol je neaktivní</p>
+                    </div>
                 {% endif %}
+            </div>
+        </div>
+
+        <!-- Stats Sidebar -->
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+            <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
+                <h6 class="fw-bold text-uppercase small tracking-wider text-muted mb-0">Statistiky úkolu</h6>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3 text-center">
+                    <div class="col-6">
+                        <div class="p-3 bg-body-tertiary rounded-4 border border-light-subtle h-100">
+                            <div class="h3 fw-bold text-primary mb-0">{{ stats.in_progress_count|default(0) }}</div>
+                            <small class="text-muted text-uppercase tracking-widest fw-medium" style="font-size: 0.6rem;">Aktivní</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-body-tertiary rounded-4 border border-light-subtle h-100">
+                            <div class="h3 fw-bold text-success mb-0">{{ stats.completed_count|default(0) }}</div>
+                            <small class="text-muted text-uppercase tracking-widest fw-medium" style="font-size: 0.6rem;">Dokončeno</small>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
-
-<!-- Complete Modal -->
-{% if assigned and assigned.status == 'pending' %}
-    <div class="modal fade" id="completeModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Dokončit úkol: {{ chore.title }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <form method="POST" action="{{ url('/chores/' ~ chore.id ~ '/complete') }}" enctype="multipart/form-data">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">Poznámky (volitelné)</label>
-                            <textarea class="form-control" name="notes" rows="3" 
-                                      placeholder="Jak jste úkol splnili? Co bylo nejtěžší?"></textarea>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Důkazní fotografie (volitelné)</label>
-                            <input type="file" class="form-control" name="proof_image" 
-                                   accept="image/jpeg,image/png,image/gif">
-                            <div class="form-text">
-                                Maximální velikost: 5 MB. Povolené formáty: JPG, PNG, GIF.
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Zrušit</button>
-                        <button type="submit" class="btn btn-success">
-                            <i class="bi bi-check-circle"></i> Dokončit úkol
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-{% endif %}
-
-<!-- Request Assignment Modal -->
-{% if not assigned and not (hasRole('manager') or hasRole('admin')) %}
-
-{% endif %}
 {% endblock %}
 
 {% block styles %}
 <style>
 .chore-description {
-    line-height: 1.6;
+    line-height: 1.8;
 }
 
 .chore-description img {
     max-width: 100%;
     height: auto;
-    border-radius: 8px;
-    margin: 10px 0;
+    border-radius: var(--border-radius-lg);
+    margin: 1.5rem 0;
+    box-shadow: var(--bs-box-shadow-sm);
 }
 
 .chore-description h1, .chore-description h2, .chore-description h3 {
-    margin-top: 1.5rem;
+    color: var(--bs-body-emphasis);
+    font-weight: 700;
+    margin-top: 2rem;
     margin-bottom: 1rem;
 }
 
 .chore-description ul, .chore-description ol {
-    padding-left: 2rem;
-    margin-bottom: 1rem;
+    margin-bottom: 1.5rem;
 }
 
-.chore-description blockquote {
-    border-left: 4px solid #4361ee;
-    padding-left: 1rem;
-    margin: 1rem 0;
-    font-style: italic;
-    color: #555;
+.chore-description li {
+    margin-bottom: 0.5rem;
 }
 
-.rating-stars {
-    color: #ffc107;
-    font-size: 1.1rem;
-}
+.transition-all { transition: all 0.2s ease-in-out; }
+.hover-translate-y:hover { transform: translateY(-3px); }
+.border-dashed { border-style: dashed !important; }
 </style>
-{% endblock %}
-
-{% block scripts %}
-<script>
-// Handle proof image preview
-const proofImageInput = document.querySelector('input[name="proof_image"]');
-if (proofImageInput) {
-    proofImageInput.addEventListener('change', function(e) {
-        const file = this.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                // Remove existing preview
-                const existingPreview = document.getElementById('proofPreview');
-                if (existingPreview) existingPreview.remove();
-                
-                // Create preview
-                const preview = document.createElement('div');
-                preview.id = 'proofPreview';
-                preview.className = 'mt-3';
-                preview.innerHTML = `
-                    <h6>Náhled:</h6>
-                    <img src="${e.target.result}" class="img-thumbnail" style="max-height: 200px;">
-                `;
-                
-                proofImageInput.parentNode.appendChild(preview);
-            };
-            reader.readAsDataURL(file);
-        }
-    });
-}
-</script>
 {% endblock %}

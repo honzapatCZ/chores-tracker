@@ -1,94 +1,92 @@
 {% extends 'layouts/base.twig' %}
 
 {% block content %}
-<div class="row mb-4">
-    <div class="col-12">
-        <h1 class="display-5 fw-bold text-center">🏆 Žebříček pracantů</h1>
-        <p class="lead text-center text-muted">Sledujte v reálném čase, kdo je nejlepším pracantem!</p>
+<div class="row align-items-center mb-5 mt-2 text-center text-md-start">
+    <div class="col-md-8">
+        <h1 class="display-4 fw-bold mb-0 lh-1 text-body-emphasis">Žebříček <span class="text-primary text-gradient">pracantů</span></h1>
+        <p class="text-muted mt-3 mb-0 fs-5">Sledujte v reálném čase, kdo je v domácnosti nejlepším pomocníkem.</p>
+    </div>
+    <div class="col-md-4 text-md-end mt-4 mt-md-0">
+        <div id="connection-status" class="badge rounded-pill bg-body-tertiary border text-muted px-4 py-2 d-inline-flex align-items-center shadow-sm">
+            <span class="spinner-grow spinner-grow-sm text-primary me-2 animate-pulse" role="status"></span>
+            <span id="status-text" class="small fw-medium">Live aktualizace aktivní</span>
+        </div>
     </div>
 </div>
 
-<div class="row justify-content-center">
-    <div class="col-lg-8">
-        <div class="card border-0 shadow-lg">
-            <div class="card-header bg-primary text-white py-3">
-                <div class="d-flex justify-content-between align-items-center">
-                    <h4 class="mb-0"><i class="bi bi-trophy-fill text-warning me-2"></i>Top uživatelé</h4>
-                    <span class="badge bg-light text-primary animate-pulse" id="connectionStatus">
-                        <span class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true"></span>
-                        Připojeno k live aktualizacím
-                    </span>
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-5">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="leaderboardTable">
+            <thead class="bg-body-tertiary">
+                <tr>
+                    <th class="ps-4 py-3 text-uppercase small tracking-wider text-muted border-0" style="width: 100px;">Pořadí</th>
+                    <th class="py-3 text-uppercase small tracking-wider text-muted border-0">Uživatel</th>
+                    <th class="pe-4 py-3 text-end text-uppercase small tracking-wider text-muted border-0" style="width: 200px;">Celkem bodů</th>
+                </tr>
+            </thead>
+            <tbody id="leaderboard-body">
+                {% for user in leaderboard %}
+                    <tr class="leaderboard-row transition-all {% if user.username == currentUser.username %}table-primary-subtle{% endif %}" data-user-id="{{ user.id }}">
+                        <td class="ps-4">
+                            {% if loop.index == 1 %}
+                                <div class="avatar-container avatar-sm bg-warning text-white shadow-sm fw-bold mx-auto fs-6">1</div>
+                            {% elseif loop.index == 2 %}
+                                <div class="avatar-container avatar-sm bg-body-secondary text-body-emphasis fw-bold mx-auto border fs-6">2</div>
+                            {% elseif loop.index == 3 %}
+                                <div class="avatar-container avatar-sm bg-danger bg-opacity-10 text-danger-emphasis fw-bold mx-auto border border-danger-subtle fs-6">3</div>
+                            {% else %}
+                                <div class="text-muted text-center fw-medium opacity-50">{{ loop.index }}.</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-container avatar-md bg-primary bg-opacity-10 text-primary me-3 shadow-sm border border-light-subtle">
+                                    {% if user.profile_image %}
+                                        <img src="{{ uploads(user.profile_image) }}" class="object-fit-cover w-100 h-100" alt="{{ user.username }}">
+                                    {% else %}
+                                        <span class="fw-bold">{{ user.username|first|upper }}</span>
+                                    {% endif %}
+                                </div>
+                                <div class="lh-1">
+                                    <div class="fw-bold fs-5">{{ user.username }}</div>
+                                    {% if user.username == currentUser.username %}
+                                        <span class="badge rounded-pill bg-primary border border-primary-subtle opacity-75 mt-1" style="font-size: 0.65rem;">To jste vy</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="pe-4 text-end">
+                            <span class="fw-bold fs-4 text-primary points-badge">{{ user.points }}</span>
+                            <span class="text-muted small ms-1">pts</span>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer bg-transparent border-0 text-center py-4 bg-light bg-opacity-50">
+        <p class="text-muted small mb-0">
+            <i class="bi bi-clock-history me-1"></i> Data jsou aktualizována automaticky bez nutnosti obnovy stránky.
+        </p>
+    </div>
+</div>
+
+    <div class="col-md-12">
+
+        <div class="card border-0 shadow-sm rounded-4 h-100 p-4 bg-body-tertiary border border-light-subtle">
+            <div class="d-flex flex-column flex-md-row align-items-center gap-4 text-center text-md-start">
+                <div class="bg-success-subtle text-success rounded-circle p-4 d-flex align-items-center justify-content-center shadow-sm">
+                    <i class="bi bi-info-circle fs-2"></i>
                 </div>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0" id="leaderboardTable">
-                        <thead class="table-light">
-                            <tr>
-                                <th class="text-center" style="width: 80px;">Pořadí</th>
-                                <th>Uživatel</th>
-                                <th class="text-end pe-4">Body</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for user in leaderboard %}
-                                <tr class="leaderboard-row" data-user-id="{{ user.id }}">
-                                    <td class="text-center">
-                                        {% if loop.index == 1 %}
-                                            <i class="bi bi-trophy-fill text-warning fs-4"></i>
-                                        {% elseif loop.index == 2 %}
-                                            <i class="bi bi-trophy-fill text-secondary fs-4"></i>
-                                        {% elseif loop.index == 3 %}
-                                            <i class="bi bi-trophy-fill text-danger fs-4"></i>
-                                        {% else %}
-                                            <span class="badge bg-light text-dark border rounded-pill" style="width: 25px; height: 25px; line-height: 20px;">{{ loop.index }}</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        <div class="d-flex align-items-center">
-                                            {% if user.profile_image %}
-                                                <img src="{{ uploads(user.profile_image) }}" class="rounded-circle me-3" width="40" height="40">
-                                            {% else %}
-                                                <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
-                                                    <i class="bi bi-person text-white"></i>
-                                                </div>
-                                            {% endif %}
-                                            <span class="fw-bold">{{ user.username }}</span>
-                                        </div>
-                                    </td>
-                                    <td class="text-end pe-4">
-                                        <span class="badge bg-primary rounded-pill fs-6 points-badge">{{ user.points }}</span>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                <div>
+                    <h5 class="fw-bold mb-2">Pravidla bodování</h5>
+                    <p class="text-muted mb-0">Body jsou připisovány okamžitě po splnění úkolu. Pořadí v žebříčku je určeno celkovým počtem nasbíraných bodů od založení účtu.</p>
                 </div>
-            </div>
-            <div class="card-footer text-muted text-center py-3">
-                <small><i class="bi bi-clock-history me-1"></i> Data se aktualizují automaticky</small>
             </div>
         </div>
     </div>
 </div>
 
-<style>
-@keyframes pulse {
-    0% { opacity: 0.7; }
-    50% { opacity: 1; }
-    100% { opacity: 0.7; }
-}
-.animate-pulse {
-    animation: pulse 2s infinite;
-}
-.row-update {
-    animation: highlight 2s ease-out;
-}
-@keyframes highlight {
-    0% { background-color: rgba(13, 110, 253, 0.2); }
-    100% { background-color: transparent; }
-}
-</style>
 {% endblock %}
 
 {% block scripts %}

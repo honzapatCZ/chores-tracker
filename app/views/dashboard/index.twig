@@ -1,68 +1,54 @@
 {% extends 'layouts/base.twig' %}
 
 {% block content %}
-<div class="row mb-4">
-    <div class="col-12">
-        <h1 class="display-5 fw-bold">
-            <i class="bi bi-speedometer2"></i> Dashboard
+<div class="row align-items-center mb-5 mt-2">
+    <div class="col-md-8">
+        <h1 class="display-5 fw-bold text-body-emphasis">
+            <i class="bi bi-speedometer2 text-primary"></i> Dashboard
         </h1>
-        <p class="lead">Vítejte zpět, {{ currentUser.username }}! Zde je přehled vašich aktivit.</p>
+        <p class="text-muted mt-3 mb-0 fs-5">Vítejte zpět, {{ currentUser.username }}! Zde je přehled vašich aktivit.</p>
     </div>
 </div>
 
 <!-- Quick Stats -->
-<div class="row mb-4">
-    <div class="col-md-3 mb-3">
-        <div class="card bg-primary text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="card-title">Celkem bodů</h6>
-                        <h2 class="mb-0">{{ user.points|default(0) }}</h2>
+<div class="row mb-5 g-4 text-center">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 bg-primary bg-gradient text-white rounded-4 overflow-hidden">
+            <div class="card-body p-4">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3 mb-3">
+                        <i class="bi bi-trophy fs-1"></i>
                     </div>
-                    <i class="bi bi-trophy display-6"></i>
+                    <h6 class="card-title text-uppercase fw-bold opacity-75 small mb-1">Celkem bodů</h6>
+                    <h2 class="display-5 fw-bold mb-0 lh-1">{{ user.points|default(0) }}</h2>
                 </div>
             </div>
         </div>
     </div>
     
-    <div class="col-md-3 mb-3">
-        <div class="card bg-success text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="card-title">Splněné úkoly</h6>
-                        <h2 class="mb-0">{{ stats.completed_chores|default(0) }}</h2>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 bg-success bg-gradient text-white rounded-4 overflow-hidden">
+            <div class="card-body p-4">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3 mb-3">
+                        <i class="bi bi-check-circle fs-1"></i>
                     </div>
-                    <i class="bi bi-check-circle display-6"></i>
+                    <h6 class="card-title text-uppercase fw-bold opacity-75 small mb-1">Splněné úkoly</h6>
+                    <h2 class="display-5 fw-bold mb-0 lh-1">{{ stats.completed_chores|default(0) }}</h2>
                 </div>
             </div>
         </div>
     </div>
     
-    <div class="col-md-3 mb-3">
-        <div class="card bg-warning text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="card-title">Probíhající</h6>
-                        <h2 class="mb-0">{{ stats.pending_chores|default(0) }}</h2>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 bg-warning bg-gradient text-white rounded-4 overflow-hidden">
+            <div class="card-body p-4">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3 mb-3">
+                        <i class="bi bi-clock fs-1"></i>
                     </div>
-                    <i class="bi bi-clock display-6"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-3 mb-3">
-        <div class="card bg-info text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="card-title">Ověřené</h6>
-                        <h2 class="mb-0">{{ stats.verified_chores|default(0) }}</h2>
-                    </div>
-                    <i class="bi bi-shield-check display-6"></i>
+                    <h6 class="card-title text-uppercase fw-bold opacity-75 small mb-1">Probíhá</h6>
+                    <h2 class="display-5 fw-bold mb-0 lh-1">{{ stats.in_progress_chores|default(0) }}</h2>
                 </div>
             </div>
         </div>
@@ -72,52 +58,50 @@
 <div class="row">
     <!-- Current Chores -->
     <div class="col-lg-8 mb-4">
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h5 class="mb-0">
-                    <i class="bi bi-list-check"></i> Aktuální úkoly
-                    <a href="{{ url('/chores/my') }}" class="btn btn-sm btn-light float-end">
-                        <i class="bi bi-arrow-right"></i> Všechny
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-transparent border-0 pt-4 px-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0">
+                        <i class="bi bi-list-check text-primary me-2"></i> Aktuální úkoly
+                    </h5>
+                    <a href="{{ url('/chores/my') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                        Všechny <i class="bi bi-arrow-right ms-1"></i>
                     </a>
-                </h5>
+                </div>
             </div>
-            <div class="card-body">
+            <div class="card-body p-4">
                 {% if currentChores %}
-                    <div class="list-group">
+                    <div class="vstack gap-3">
                         {% for chore in currentChores %}
-                            <div class="list-group-item list-group-item-action">
-                                <div class="d-flex w-100 justify-content-between">
-                                    <h6 class="mb-1">{{ chore.title }}</h6>
-                                    <small class="text-muted">
-                                        {% if chore.due_date %}
+                            <div class="card border border-light-subtle rounded-3 shadow-none p-3">
+                                <div class="d-flex w-100 justify-content-between align-items-start mb-2">
+                                    <h6 class="fw-bold mb-0">{{ chore.title }}</h6>
+                                    {% if chore.due_date %}
+                                        <span class="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle">
                                             Do: {{ chore.due_date|date('d.m.Y') }}
-                                        {% endif %}
-                                    </small>
-                                </div>
-                                <p class="mb-1">{{ chore.description|slice(0, 100) }}...</p>
-                                <div class="d-flex justify-content-between align-items-center mt-2">
-                                    <div>
-                                        <span class="badge bg-primary">{{ chore.points }} bodů</span>
-                                        <span class="badge bg-secondary ms-1">{{ chore.category|default('Obecné') }}</span>
-                                    </div>
-                                    <div>
-                                        <span class="badge bg-{{ chore.status == 'pending' ? 'warning' : 'info' }}">
-                                            {{ chore.status == 'pending' ? 'Čeká' : 'Probíhá' }}
                                         </span>
-                                        <a href="{{ url('/chores/' ~ chore.id) }}" class="btn btn-sm btn-outline-primary ms-2">
-                                            Detail
-                                        </a>
+                                    {% endif %}
+                                </div>
+                                <p class="text-muted small mb-3 lh-sm">{{ chore.description|striptags|slice(0, 120) }}...</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="hstack gap-2">
+                                        <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle">{{ chore.points }} bodů</span>
+                                        <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle">{{ chore.category|default('Obecné') }}</span>
                                     </div>
+                                    <a href="{{ url('/chores/' ~ chore.chore_id) }}" class="btn btn-sm btn-primary rounded-pill px-3">
+                                        Detail
+                                    </a>
                                 </div>
                             </div>
                         {% endfor %}
                     </div>
                 {% else %}
-                    <div class="text-center py-4">
-                        <i class="bi bi-check2-all display-4 text-muted"></i>
-                        <p class="mt-3">Nemáte žádné aktuální úkoly.</p>
-                        <a href="{{ url('/chores') }}" class="btn btn-primary">
-                            <i class="bi bi-plus-circle"></i> Najít úkoly
+                    <div class="text-center py-5 opacity-75">
+                        <i class="bi bi-check2-all display-1 text-success mb-3"></i>
+                        <h5 class="fw-bold">Hotovo!</h5>
+                        <p class="text-muted">Nemáte žádné aktuální úkoly.</p>
+                        <a href="{{ url('/chores') }}" class="btn btn-primary rounded-pill px-4 mt-2">
+                            <i class="bi bi-plus-circle me-1"></i> Najít úkoly
                         </a>
                     </div>
                 {% endif %}
@@ -125,78 +109,37 @@
         </div>
     </div>
     
-    <!-- Leaderboard & Notifications -->
-    <div class="col-lg-4">
-        <!-- Leaderboard -->
-        <div class="card mb-4">
-            <div class="card-header bg-success text-white">
-                <h5 class="mb-0">
-                    <i class="bi bi-trophy"></i> Žebříček
+    <!-- Leaderboard -->
+    <div class="col-lg-4 mb-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent border-0 pt-4 px-4">
+                <h5 class="fw-bold mb-0">
+                    <i class="bi bi-trophy text-warning me-2"></i> Žebříček
                 </h5>
             </div>
-            <div class="card-body">
-                <div class="list-group">
+            <div class="card-body p-4">
+                <div class="vstack gap-2">
                     {% for user in leaderboard %}
-                        <div class="list-group-item {% if user.username == currentUser.username %}list-group-item-success{% endif %}">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div class="d-flex align-items-center">
-                                    <span class="badge bg-{{ loop.index <= 3 ? 'warning' : 'secondary' }} me-2">
-                                        {{ loop.index }}
-                                    </span>
-                                    <div>
-                                        <strong>{{ user.username }}</strong>
-                                        {% if user.username == currentUser.username %}
-                                            <span class="badge bg-success ms-2">Vy</span>
-                                        {% endif %}
-                                    </div>
+                        <div class="p-2 rounded-3 d-flex justify-content-between align-items-center {% if user.username == currentUser.username %}bg-primary-subtle border border-primary-subtle{% else %}bg-body-tertiary border border-transparent{% endif %}">
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-container avatar-xs bg-{{ loop.index <= 3 ? 'warning' : 'secondary' }} text-white me-3 shadow-sm fw-bold">
+                                    {{ loop.index }}
                                 </div>
-                                <span class="badge bg-primary">{{ user.points }} bodů</span>
+                                <div class="d-flex align-items-center">
+                                    <span class="fw-medium small text-body-emphasis">{{ user.username }}</span>
+                                    {% if user.username == currentUser.username %}
+                                        <span class="badge bg-primary rounded-pill ms-1" style="font-size: 0.6rem;">Vy</span>
+                                    {% endif %}
+                                </div>
                             </div>
+                            <span class="badge bg-body text-body-emphasis border border-light-subtle small shadow-sm">{{ user.points }} pts</span>
                         </div>
                     {% endfor %}
                 </div>
-            </div>
-        </div>
-        
-
-    </div>
-</div>
-
-<!-- Stats Progress -->
-<div class="row mt-4">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-graph-up"></i> Vaše aktivita</h5>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <h6>Úspěšnost úkolů</h6>
-                        <div class="progress mb-3" style="height: 20px;">
-                            {% set completionRate = stats.total_chores > 0 ? (stats.completed_chores / stats.total_chores * 100) : 0 %}
-                            <div class="progress-bar bg-success" role="progressbar" 
-                                 style="width: {{ completionRate }}%">
-                                {{ completionRate|round }}%
-                            </div>
-                        </div>
-                        <small class="text-muted">
-                            {{ stats.completed_chores|default(0) }} z {{ stats.total_chores|default(0) }} úkolů dokončeno
-                        </small>
-                    </div>
-                    
-                    <div class="col-md-6">
-                        <h6>Průměrné hodnocení</h6>
-                        <div class="d-flex align-items-center">
-                            <div class="rating-stars me-3">
-                                {% for i in 1..5 %}
-                                    <i class="bi bi-star{{ i <= 3 ? '-fill' : '' }} text-warning"></i>
-                                {% endfor %}
-                            </div>
-                            <span class="h4 mb-0">4.2</span>
-                        </div>
-                        <small class="text-muted">Z 5 hodnocených úkolů</small>
-                    </div>
+                <div class="mt-4 text-center">
+                    <a href="{{ url('/leaderboard') }}" class="btn btn-sm btn-link text-decoration-none fw-bold text-primary">
+                        Zobrazit celý žebříček <i class="bi bi-arrow-right small ms-1"></i>
+                    </a>
                 </div>
             </div>
         </div>
@@ -204,30 +147,29 @@
 </div>
 
 <!-- Quick Actions -->
-<div class="row mt-4">
+<div class="row mt-2 mb-5">
     <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-lightning"></i> Rychlé akce</h5>
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-body-tertiary">
+            <div class="card-header bg-transparent border-0 pt-4 px-4">
+                <h5 class="fw-bold mb-0 text-body-emphasis"><i class="bi bi-lightning-fill text-warning me-2"></i> Rychlé akce</h5>
             </div>
-            <div class="card-body">
+            <div class="card-body p-4">
                 <div class="row g-3">
-                    <div class="col-md-3">
-                        <a href="{{ url('/chores') }}" class="btn btn-outline-primary w-100">
-                            <i class="bi bi-search"></i> Najít úkoly
+                    <div class="col-md-4">
+                        <a href="{{ url('/chores') }}" class="btn btn-body bg-body border-light-subtle text-body-emphasis w-100 rounded-pill py-2 fw-bold shadow-sm">
+                            <i class="bi bi-search text-primary me-2"></i> Najít úkoly
                         </a>
                     </div>
-                    <div class="col-md-3">
-                        <a href="{{ url('/chores/my') }}" class="btn btn-outline-success w-100">
-                            <i class="bi bi-list-check"></i> Moje úkoly
+                    <div class="col-md-4">
+                        <a href="{{ url('/chores/my') }}" class="btn btn-body bg-body border-light-subtle text-body-emphasis w-100 rounded-pill py-2 fw-bold shadow-sm">
+                            <i class="bi bi-list-check text-success me-2"></i> Moje úkoly
                         </a>
                     </div>
-                    <div class="col-md-3">
-                        <a href="{{ url('/profile') }}" class="btn btn-outline-info w-100">
-                            <i class="bi bi-person"></i> Můj profil
+                    <div class="col-md-4">
+                        <a href="{{ url('/profile') }}" class="btn btn-body bg-body border-light-subtle text-body-emphasis w-100 rounded-pill py-2 fw-bold shadow-sm">
+                            <i class="bi bi-person text-info me-2"></i> Můj profil
                         </a>
                     </div>
-
                 </div>
             </div>
         </div>

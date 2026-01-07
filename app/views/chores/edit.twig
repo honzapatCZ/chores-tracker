@@ -29,16 +29,11 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="category" class="form-label">Kategorie</label>
-                            <input type="text" class="form-control" id="category" name="category" value="{{ chore.category }}" list="categoryList">
+                            <input type="text" class="form-control rounded-3" id="category" name="category" value="{{ chore.category }}" list="categoryList" placeholder="Např. kuchyně, úklid...">
                             <datalist id="categoryList">
                                 {% for cat in categories %}
-                                    <option value="{{ cat.category }}">
+                                    <option value="{{ cat }}">
                                 {% endfor %}
-                                <option value="kitchen">Kuchyně</option>
-                                <option value="cleaning">Úklid</option>
-                                <option value="shopping">Nákupy</option>
-                                <option value="pets">Domácí mazlíčci</option>
-                                <option value="general">Obecné</option>
                             </datalist>
                         </div>
                         
@@ -68,7 +63,7 @@
                     <div class="mb-4 form-check">
                         <input type="checkbox" class="form-check-input" id="is_active" name="is_active" {% if chore.is_active %}checked{% endif %}>
                         <label class="form-check-label" for="is_active">Úkol je aktivní</label>
-                        <div class="form-text">Neaktivní úkoly nelze přiřazovat.</div>
+                        <div class="form-text">Neaktivní úkoly nelze plnit.</div>
                     </div>
                     
                     <div class="d-grid gap-2">

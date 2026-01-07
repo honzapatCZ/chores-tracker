@@ -1,95 +1,79 @@
 {% extends 'layouts/base.twig' %}
 
 {% block content %}
-<div class="row align-items-center min-vh-50">
+<div class="row align-items-center g-5 min-vh-75 py-5">
     <div class="col-lg-6">
-        <h1 class="display-4 fw-bold mb-4">Sledujte a spravujte domácí práce</h1>
-        <p class="lead mb-4">
-            Chores Tracker je webová aplikace pro efektivní správu domácích prací. 
-            Přiřazujte úkoly, sledujte pokrok a motivujte se bodovým systémem.
+        <h1 class="display-3 fw-bold lh-1 mb-4 text-body-emphasis">
+            Domácí práce už nebudou <span class="text-primary text-gradient">nuda.</span>
+        </h1>
+        <p class="lead text-muted mb-5 fs-4">
+            Moderní systém pro správu domácnosti, který motivuje k aktivitě skrze body, žebříčky a společné cíle. Přeměňte povinnosti v zábavu.
         </p>
-        <div class="d-grid gap-2 d-md-flex justify-content-md-start">
-            {% if isLoggedIn %}
-                <a href="{{ url('/dashboard') }}" class="btn btn-primary btn-lg px-4 me-md-2">
-                    <i class="bi bi-speedometer2"></i> Jít na Dashboard
+        <div class="d-flex flex-column flex-sm-row gap-3">
+            {% if not isLoggedIn %}
+                <a href="{{ url('/login') }}" class="btn btn-primary btn-lg px-5 py-3 rounded-pill fw-bold shadow-lg">
+                    Začněte hned <i class="bi bi-arrow-right ms-2"></i>
                 </a>
             {% else %}
-                <a href="{{ url('/register') }}" class="btn btn-primary btn-lg px-4 me-md-2">
-                    <i class="bi bi-person-plus"></i> Zaregistrovat se
-                </a>
-                <a href="{{ url('/login') }}" class="btn btn-outline-secondary btn-lg px-4">
-                    <i class="bi bi-box-arrow-in-right"></i> Přihlásit se
+                <a href="{{ url('/dashboard') }}" class="btn btn-primary btn-lg px-5 py-3 rounded-pill fw-bold shadow-lg">
+                    Přejít na Dashboard <i class="bi bi-speedometer2 ms-2"></i>
                 </a>
             {% endif %}
+            <a href="{{ url('/leaderboard') }}" class="btn btn-outline-secondary btn-lg px-5 py-3 rounded-pill fw-bold">
+                Zobrazit žebříček
+            </a>
         </div>
-    </div>
-    <div class="col-lg-6">
-        <img src="{{ asset('images/chores-illustration.svg') }}" alt="Chores Illustration" class="img-fluid">
-    </div>
-</div>
-
-<div class="row mt-5">
-    <div class="col-md-4 mb-4">
-        <div class="card h-100 border-0 shadow-sm">
-            <div class="card-body text-center">
-                <i class="bi bi-list-check display-4 text-primary mb-3"></i>
-                <h3 class="card-title">Správa úkolů</h3>
-                <p class="card-text">
-                    Vytvářejte, přiřazujte a sledujte domácí práce. Přehledný systém pro celou domácnost.
-                </p>
+        
+        <div class="mt-5 d-flex align-items-center gap-4 opacity-75">
+            <div class="hstack gap-2">
+                <i class="bi bi-check-circle-fill text-success"></i>
+                <span class="small fw-medium">Jednoduché</span>
+            </div>
+            <div class="hstack gap-2">
+                <i class="bi bi-check-circle-fill text-success"></i>
+                <span class="small fw-medium">Motivující</span>
+            </div>
+            <div class="hstack gap-2">
+                <i class="bi bi-check-circle-fill text-success"></i>
+                <span class="small fw-medium">Transparentní</span>
             </div>
         </div>
     </div>
-    <div class="col-md-4 mb-4">
-        <div class="card h-100 border-0 shadow-sm">
-            <div class="card-body text-center">
-                <i class="bi bi-trophy display-4 text-warning mb-3"></i>
-                <h3 class="card-title">Bodový systém</h3>
-                <p class="card-text">
-                    Za plnění úkolů získávejte body. Soutěžte s ostatními v žebříčku nejaktivnějších.
-                </p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4 mb-4">
-        <div class="card h-100 border-0 shadow-sm">
-            <div class="card-body text-center">
-                <i class="bi bi-bell display-4 text-success mb-3"></i>
-                <h3 class="card-title">Real-time notifikace</h3>
-                <p class="card-text">
-                    Okamžité upozornění na nové úkoly, schválení práce nebo důležité zprávy.
-                </p>
-            </div>
+    <div class="col-lg-6 d-none d-lg-block">
+        <div class="position-relative">
+            <div class="bg-primary bg-gradient rounded-circle opacity-10 position-absolute top-50 start-50 translate-middle w-100 h-100 max-w-500 max-h-500"></div>
+            <img src="{{ asset('img/hero-illustration.svg') }}" class="img-fluid position-relative d-block mx-auto" alt="Chores Illustration" style="max-height: 400px;">
         </div>
     </div>
 </div>
 
-{% if leaderboard %}
-<div class="row mt-5 mb-5 justify-content-center">
-    <div class="col-md-8">
-        <div class="card border-0 shadow">
-            <div class="card-header bg-primary text-white text-center py-3">
-                <h3 class="mb-0"><i class="bi bi-trophy-fill text-warning me-2"></i>Nejlepší pracanti</h3>
+<div class="row g-4 py-5 mb-5 border-top border-light-subtle">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100 p-4 bg-body-tertiary border border-light-subtle transition-base card-hover">
+            <div class="avatar-container avatar-md bg-primary bg-opacity-10 text-primary mb-4 shadow-sm">
+                <i class="bi bi-list-check fs-2"></i>
             </div>
-            <div class="card-body p-0">
-                <div class="list-group list-group-flush">
-                    {% for user in leaderboard %}
-                        <div class="list-group-item d-flex justify-content-between align-items-center p-3">
-                            <div class="d-flex align-items-center">
-                                <span class="badge bg-{{ loop.first ? 'warning' : (loop.index == 2 ? 'secondary' : (loop.index == 3 ? 'danger' : 'light text-dark border')) }} rounded-pill me-3 fs-5" style="width: 2.5rem; height: 2.5rem; display: flex; align-items: center; justify-content: center;">
-                                    {{ loop.index }}
-                                </span>
-                                <div>
-                                    <h5 class="mb-0">{{ user.username }}</h5>
-                                </div>
-                            </div>
-                            <span class="badge bg-primary rounded-pill fs-6">{{ user.points }} bodů</span>
-                        </div>
-                    {% endfor %}
-                </div>
+            <h4 class="fw-bold mb-3 text-body-emphasis">Správa úkolů</h4>
+            <p class="text-muted mb-0 opacity-75">Mějte dokonalý přehled o všech úkolech, které je potřeba v domácnosti splnit.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100 p-4 bg-body-tertiary border border-light-subtle transition-base card-hover">
+            <div class="avatar-container avatar-md bg-success bg-opacity-10 text-success mb-4 shadow-sm">
+                <i class="bi bi-trophy fs-2"></i>
             </div>
+            <h4 class="fw-bold mb-3 text-body-emphasis">Bodování a motivace</h4>
+            <p class="text-muted mb-0 opacity-75">Získávejte body za každý splněný úkol a stoupejte v celkovém žebříčku.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100 p-4 bg-body-tertiary border border-light-subtle transition-base card-hover">
+            <div class="avatar-container avatar-md bg-info bg-opacity-10 text-info mb-4 shadow-sm">
+                <i class="bi bi-people fs-2"></i>
+            </div>
+            <h4 class="fw-bold mb-3 text-body-emphasis">Spolupráce</h4>
+            <p class="text-muted mb-0 opacity-75">Spolupracujte s ostatními členy domácnosti a sdílejte společnou radost z čistého domova.</p>
         </div>
     </div>
 </div>
-{% endif %}
 {% endblock %}

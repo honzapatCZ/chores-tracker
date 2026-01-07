@@ -1,6 +1,6 @@
 // Main JavaScript file for Chores Tracker
 
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     // Initialize tooltips
     const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
     tooltipTriggerList.map(function (tooltipTriggerEl) {
@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Confirm delete buttons
     const deleteButtons = document.querySelectorAll('.btn-delete-confirm');
     deleteButtons.forEach(button => {
-        button.addEventListener('click', function(e) {
+        button.addEventListener('click', function (e) {
             if (!confirm('Opravdu chcete tuto položku smazat? Tato akce je nevratná.')) {
                 e.preventDefault();
             }
@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Logout confirmation
     const logoutLinks = document.querySelectorAll('a[href*="/logout"]');
     logoutLinks.forEach(link => {
-        link.addEventListener('click', function(e) {
+        link.addEventListener('click', function (e) {
             if (!confirm('Opravdu se chcete odhlásit?')) {
                 e.preventDefault();
             }
@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Dynamic form validation
     const forms = document.querySelectorAll('.needs-validation');
     forms.forEach(form => {
-        form.addEventListener('submit', function(e) {
+        form.addEventListener('submit', function (e) {
             if (!form.checkValidity()) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -59,20 +59,20 @@ document.addEventListener('DOMContentLoaded', function() {
     textareas.forEach(textarea => {
         const maxLength = textarea.dataset.maxlength;
         const counterId = textarea.id + '-counter';
-        
+
         // Create counter element
         const counter = document.createElement('div');
         counter.className = 'form-text text-end';
         counter.id = counterId;
         counter.textContent = `0/${maxLength}`;
-        
+
         textarea.parentNode.appendChild(counter);
-        
+
         // Update counter on input
-        textarea.addEventListener('input', function() {
+        textarea.addEventListener('input', function () {
             const length = this.value.length;
             counter.textContent = `${length}/${maxLength}`;
-            
+
             if (length > maxLength) {
                 counter.classList.add('text-danger');
             } else {
@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded', function() {
     filterForms.forEach(form => {
         const inputs = form.querySelectorAll('input, select');
         inputs.forEach(input => {
-            input.addEventListener('change', function() {
+            input.addEventListener('change', function () {
                 form.submit();
             });
         });
@@ -95,10 +95,10 @@ document.addEventListener('DOMContentLoaded', function() {
     // Toggle password visibility
     const passwordToggles = document.querySelectorAll('.password-toggle');
     passwordToggles.forEach(toggle => {
-        toggle.addEventListener('click', function() {
+        toggle.addEventListener('click', function () {
             const input = this.previousElementSibling;
             const icon = this.querySelector('i');
-            
+
             if (input.type === 'password') {
                 input.type = 'text';
                 icon.classList.remove('bi-eye');
@@ -116,33 +116,19 @@ document.addEventListener('DOMContentLoaded', function() {
     statusBadges.forEach(badge => {
         const status = badge.textContent.trim().toLowerCase();
         const colors = {
-            'pending': 'secondary',
             'in_progress': 'warning',
-            'completed': 'info',
-            'verified': 'success',
-            'rejected': 'danger'
+            'completed': 'success'
         };
-        
+
         if (colors[status]) {
             badge.classList.add('bg-' + colors[status]);
         }
     });
 
-    // Notification bell animation
-    const notificationBell = document.querySelector('.notification-bell');
-    if (notificationBell) {
-        notificationBell.addEventListener('click', function() {
-            this.classList.add('animate__animated', 'animate__shakeX');
-            setTimeout(() => {
-                this.classList.remove('animate__animated', 'animate__shakeX');
-            }, 500);
-        });
-    }
-
     // Scroll to top button
     const scrollToTopBtn = document.getElementById('scrollToTop');
     if (scrollToTopBtn) {
-        window.addEventListener('scroll', function() {
+        window.addEventListener('scroll', function () {
             if (window.pageYOffset > 300) {
                 scrollToTopBtn.classList.add('show');
             } else {
@@ -150,7 +136,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        scrollToTopBtn.addEventListener('click', function() {
+        scrollToTopBtn.addEventListener('click', function () {
             window.scrollTo({
                 top: 0,
                 behavior: 'smooth'
@@ -161,7 +147,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Dark mode toggle (experimental)
     const darkModeToggle = document.getElementById('darkModeToggle');
     if (darkModeToggle) {
-        darkModeToggle.addEventListener('click', function() {
+        darkModeToggle.addEventListener('click', function () {
             document.body.classList.toggle('dark-mode');
             localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
         });
@@ -190,7 +176,7 @@ document.addEventListener('DOMContentLoaded', function() {
     progressBars.forEach(bar => {
         const width = bar.style.width;
         bar.style.width = '0';
-        
+
         setTimeout(() => {
             bar.style.transition = 'width 1s ease-in-out';
             bar.style.width = width;
@@ -200,15 +186,15 @@ document.addEventListener('DOMContentLoaded', function() {
     // Rating stars interaction
     const ratingStars = document.querySelectorAll('.rating-star');
     ratingStars.forEach(star => {
-        star.addEventListener('click', function() {
+        star.addEventListener('click', function () {
             const rating = this.dataset.rating;
             const container = this.closest('.rating-container');
             const hiddenInput = container.querySelector('input[type="hidden"]');
-            
+
             if (hiddenInput) {
                 hiddenInput.value = rating;
             }
-            
+
             // Update star display
             const allStars = container.querySelectorAll('.rating-star');
             allStars.forEach(s => {
@@ -226,7 +212,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Utility functions
 const Utils = {
-    formatDate: function(dateString) {
+    formatDate: function (dateString) {
         const date = new Date(dateString);
         return date.toLocaleDateString('cs-CZ', {
             year: 'numeric',
@@ -237,30 +223,30 @@ const Utils = {
         });
     },
 
-    truncateText: function(text, maxLength) {
+    truncateText: function (text, maxLength) {
         if (text.length <= maxLength) return text;
         return text.substring(0, maxLength) + '...';
     },
 
-    showLoading: function(element) {
+    showLoading: function (element) {
         const originalContent = element.innerHTML;
         element.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Načítání...';
         element.disabled = true;
         return originalContent;
     },
 
-    hideLoading: function(element, originalContent) {
+    hideLoading: function (element, originalContent) {
         element.innerHTML = originalContent;
         element.disabled = false;
     },
 
-    copyToClipboard: function(text) {
+    copyToClipboard: function (text) {
         navigator.clipboard.writeText(text).then(() => {
             alert('Zkopírováno do schránky!');
         });
     },
 
-    debounce: function(func, wait) {
+    debounce: function (func, wait) {
         let timeout;
         return function executedFunction(...args) {
             const later = () => {

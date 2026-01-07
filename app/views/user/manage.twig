@@ -1,115 +1,101 @@
 {% extends "layouts/base.twig" %}
 
 {% block content %}
-<div class="row mb-4">
+<div class="row align-items-center mb-5 mt-2">
     <div class="col-md-6">
-        <h1><i class="bi bi-people-fill text-primary"></i> Správa uživatelů</h1>
+        <h1 class="display-5 fw-bold text-body-emphasis"><i class="bi bi-people-fill text-primary"></i> Správa uživatelů</h1>
     </div>
-    <div class="col-md-6 text-end">
-        <a href="/admin/users/create" class="btn btn-primary disabled" title="Funkce není dostupná">
-            <i class="bi bi-person-plus"></i> Nový uživatel
+    <div class="col-md-6 text-md-end mt-4 mt-md-0">
+        <a href="/admin/users/create" class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold disabled" title="Funkce není dostupná">
+            <i class="bi bi-person-plus me-1"></i> Nový uživatel
         </a>
     </div>
 </div>
 
-<!-- Statistiky -->
-<div class="row mb-4">
+<div class="row g-4 mb-5">
     <div class="col-md-4">
-        <div class="widget">
-            <div class="d-flex align-items-center">
-                <div class="widget-icon text-primary me-3">
-                    <i class="bi bi-people"></i>
-                </div>
-                <div>
-                    <h6 class="text-muted mb-0">Celkem uživatelů</h6>
-                    <h3 class="mb-0">{{ stats.total_users }}</h3>
-                </div>
-            </div>
+        <div class="card border-0 shadow-sm rounded-4 p-4 text-center border-bottom border-primary border-4 h-100">
+            <div class="h2 fw-bold mb-1">{{ stats.total_users }}</div>
+            <small class="text-uppercase small tracking-wider text-muted font-monospace">Celkem uživatelů</small>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="widget">
-            <div class="d-flex align-items-center">
-                <div class="widget-icon text-warning me-3">
-                    <i class="bi bi-trophy"></i>
-                </div>
-                <div>
-                    <h6 class="text-muted mb-0">Celkem bodů</h6>
-                    <h3 class="mb-0">{{ stats.total_points|number_format }}</h3>
-                </div>
-            </div>
+        <div class="card border-0 shadow-sm rounded-4 p-4 text-center border-bottom border-warning border-4 h-100">
+            <div class="h2 fw-bold mb-1">{{ stats.total_points|number_format }}</div>
+            <small class="text-uppercase small tracking-wider text-muted font-monospace">Celkem bodů</small>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="widget">
-            <div class="d-flex align-items-center">
-                <div class="widget-icon text-success me-3">
-                    <i class="bi bi-graph-up"></i>
-                </div>
-                <div>
-                    <h6 class="text-muted mb-0">Průměr bodů</h6>
-                    <h3 class="mb-0">{{ stats.avg_points|number_format(1) }}</h3>
-                </div>
-            </div>
+        <div class="card border-0 shadow-sm rounded-4 p-4 text-center border-bottom border-success border-4 h-100">
+            <div class="h2 fw-bold mb-1 text-success">{{ stats.avg_points|number_format(1) }}</div>
+            <small class="text-uppercase small tracking-wider text-muted font-monospace">Průměr bodů</small>
         </div>
     </div>
 </div>
 
-<!-- Filtry -->
-<div class="card mb-4 shadow-sm">
-    <div class="card-body">
-        <form action="/manager/users" method="GET" class="row g-3">
-            <div class="col-md-8">
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-body-tertiary">
+    <div class="card-body p-4">
+        <form action="{{ url('/users/manage') }}" method="GET" class="row g-3 align-items-end">
+            <div class="col-md-9">
                 <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-search"></i></span>
-                    <input type="text" class="form-control" name="search" placeholder="Hledat jméno nebo email..." value="{{ search }}">
+                    <span class="input-group-text bg-body border-light-subtle text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control border-light-subtle bg-body" name="search" placeholder="Hledat jméno nebo email..." value="{{ search }}">
                 </div>
             </div>
-            <div class="col-md-4 text-end">
-                <button type="submit" class="btn btn-primary w-100">Filtrovat</button>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-dark w-100 rounded-pill fw-bold">Filtrovat</button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Seznam uživatelů -->
-<div class="card shadow-sm">
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-5">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+            <thead class="bg-body-tertiary">
                 <tr>
-                    <th scope="col">Uživatel</th>
-                    <th scope="col">Email</th>
-                    <th scope="col" class="text-center">Stav</th>
-                    <th scope="col" class="text-center">Body</th>
-                    <th scope="col" class="text-end">Akce</th>
+                    <th class="ps-4 py-3 text-uppercase small tracking-wider text-muted border-0">Uživatel</th>
+                    <th class="py-3 text-uppercase small tracking-wider text-muted border-0">Email</th>
+                    <th class="py-3 text-uppercase small tracking-wider text-muted border-0 text-center">Stav</th>
+                    <th class="py-3 text-uppercase small tracking-wider text-muted border-0 text-center">Body</th>
+                    <th class="pe-4 py-3 text-end text-uppercase small tracking-wider text-muted border-0">Akce</th>
                 </tr>
             </thead>
             <tbody>
                 {% for user in users %}
                 <tr>
-                    <td>
+                    <td class="ps-4">
                         <div class="d-flex align-items-center">
-                            <img src="{{ user.profile_image ? '/uploads/' ~ user.profile_image : '/assets/images/default-avatar.png' }}" 
-                                 class="rounded-circle me-2" width="40" height="40" alt="{{ user.username }}">
-                            <span class="fw-bold">{{ user.username }}</span>
+                            <div class="avatar-container avatar-sm me-3 shadow-sm border border-light-subtle">
+                                {% if user.profile_image %}
+                                    <img src="{{ uploads(user.profile_image) }}" class="object-fit-cover w-100 h-100" alt="{{ user.username }}">
+                                {% else %}
+                                    <div class="bg-primary bg-gradient text-white w-100 h-100 d-flex align-items-center justify-content-center fw-bold">
+                                        {{ user.username|first|upper }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <span class="fw-bold text-body-emphasis">{{ user.username }}</span>
                         </div>
                     </td>
-                    <td>{{ user.email }}</td>
+                    <td class="text-muted">{{ user.email }}</td>
+                    <td class="text-center">
                     <td class="text-center">
                         {% if user.is_active %}
-                            <span class="badge bg-success rounded-pill">Aktivní</span>
+                            <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-1">Aktivní</span>
                         {% else %}
-                            <span class="badge bg-secondary rounded-pill">Neaktivní</span>
+                            <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-1">Neaktivní</span>
                         {% endif %}
                     </td>
-                    <td class="text-center fw-bold text-primary">{{ user.points }}</td>
-                    <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-                            <a href="/profile/{{ user.id }}" class="btn btn-outline-secondary" title="Zobrazit profil">
+                    <td class="text-center">
+                        <span class="fw-bold fs-6">{{ user.points }}</span>
+                    </td>
+                    <td class="pe-4 text-end">
+                        <div class="btn-group shadow-sm rounded-pill overflow-hidden border border-light-subtle">
+                            <a href="/profile/{{ user.id }}" class="btn btn-sm btn-body-tertiary border-0 px-3 py-2" title="Zobrazit profil">
                                 <i class="bi bi-eye"></i>
                             </a>
-                            <a href="/admin/users/{{ user.id }}/edit" class="btn btn-outline-primary" title="Upravit (Admin)">
+                            <a href="/admin/users/{{ user.id }}/edit" class="btn btn-sm btn-body-tertiary border-0 px-3 py-2 text-primary" title="Upravit (Admin)">
                                 <i class="bi bi-pencil"></i>
                             </a>
                         </div>

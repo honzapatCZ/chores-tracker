@@ -56,42 +56,6 @@ class ApiController extends Controller
         ]);
     }
 
-    public function getUserStats($params)
-    {
-        $userId = $params['id'];
-
-        $userModel = new \App\Models\User();
-        $user = $userModel->find($userId);
-
-        if (!$user || !$user['is_active']) {
-            $user = false;
-        }
-
-        if (!$user) {
-            $this->jsonResponse([
-                'success' => false,
-                'error' => 'User not found'
-            ], 404);
-            return;
-        }
-
-        $stats = $userModel->getProfileStats($userId);
-
-
-
-
-
-        $this->jsonResponse([
-            'success' => true,
-            'data' => [
-                'user' => $user,
-                'stats' => $stats
-            ]
-        ]);
-    }
-
-
-
     public function getPublicStats()
     {
         $userModel = new \App\Models\User();

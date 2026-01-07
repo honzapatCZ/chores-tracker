@@ -13,15 +13,25 @@ class ChoreController extends Controller
         $search = $this->sanitize($_GET['search'] ?? '');
         $category = $this->sanitize($_GET['category'] ?? '');
         $status = $this->sanitize($_GET['status'] ?? '');
+        $showInactive = isset($_GET['inactive']) && $_GET['inactive'] == '1' && \App\Core\Auth::isManager();
 
         $choreModel = new \App\Models\Chore();
         $chores = $choreModel->getAll([
             'search' => $search,
             'category' => $category,
+            'include_inactive' => $showInactive
         ]);
 
         // Načíst kategorie pro filtr
         $categories = $choreModel->getCategories();
+
+        // Načíst aktivní přiřazení pro aktuálního uživatele (pro zobrazení tlačítek Take/Complete)
+        $choreIds = array_column($chores, 'id');
+        $userActiveAssignments = $choreModel->getActiveAssignmentsForUser($_SESSION['user_id'], $choreIds);
+        $userActiveChoreIds = array_column($userActiveAssignments, 'chore_id');
+
+        // Načíst statistiky pro spodní část
+        $statsData = $choreModel->getListStats(['include_inactive' => $showInactive]);
 
         View::render('chores/list', [
             'title' => 'Seznam úkolů',
@@ -30,8 +40,14 @@ class ChoreController extends Controller
             'filters' => [
                 'search' => $search,
                 'category' => $category,
-                'status' => $status
-            ]
+                'status' => $status,
+                'inactive' => $showInactive
+            ],
+            'userActiveChoreIds' => $userActiveChoreIds,
+            'totalChores' => $statsData['total_chores'],
+            'availableChores' => $statsData['available_chores'],
+            'avgPoints' => $statsData['avg_points'],
+            'totalCategories' => $statsData['total_categories']
         ]);
     }
 
@@ -45,10 +61,36 @@ class ChoreController extends Controller
         $choreModel = new \App\Models\Chore();
         $chores = $choreModel->getUserChores($userId, $status);
 
+        // Fetch user points
+        $userModel = new \App\Models\User();
+        $user = $userModel->find($userId);
+        $totalPoints = $user['points'] ?? 0;
+
+        // Calculate stats for the view
+        $allUserChores = $choreModel->getUserChores($userId); // All chores to calculate properly
+        $stats = [
+            'in_progress' => 0,
+            'completed' => 0,
+            'total' => count($allUserChores)
+        ];
+
+        $potentialPoints = 0;
+        foreach ($allUserChores as $chore) {
+            if ($chore['status'] === 'in_progress') {
+                $stats['in_progress']++;
+                $potentialPoints += $chore['points'];
+            } elseif ($chore['status'] === 'completed') {
+                $stats['completed']++;
+            }
+        }
+
         View::render('chores/my', [
             'title' => 'Moje úkoly',
             'chores' => $chores,
-            'status' => $status
+            'status' => $status,
+            'stats' => $stats,
+            'totalPoints' => $totalPoints,
+            'potentialPoints' => $potentialPoints
         ]);
     }
 
@@ -64,23 +106,35 @@ class ChoreController extends Controller
         $choreModel = new \App\Models\Chore();
         $chore = $choreModel->find($choreId);
 
-        if (!$chore || !$chore['is_active']) {
+        if (!$chore || (!$chore['is_active'] && !\App\Core\Auth::isManager())) {
             View::addFlashMessage('danger', 'Úkol nenalezen.');
             header('Location: /chores');
             exit;
         }
 
-        // Kontrola přiřazení
-        $assigned = $choreModel->getAssignment($choreId, $userId);
+        // Kontrola přiřazení (pouze aktivní)
+        $assigned = $choreModel->getAssignment($choreId, $userId, 'in_progress');
 
-        // Načíst hodnocení
-        $reviews = $choreModel->getCompletedAssignments($choreId);
+        // Načíst aktivitu (historie a probíhající)
+        $activity = $choreModel->getChoreActivity($choreId);
+
+        // Načíst statistiky
+        $stats = $choreModel->getStats($choreId);
+
+        // Načíst podobné úkoly (podle kategorie)
+        $similar_chores = $choreModel->getAll(['category' => $chore['category'], 'limit' => 3]);
+        // Odfiltrovat aktuální úkol
+        $similar_chores = array_filter($similar_chores, function ($c) use ($choreId) {
+            return $c['id'] != $choreId;
+        });
 
         View::render('chores/show', [
             'title' => $chore['title'],
             'chore' => $chore,
             'assigned' => $assigned,
-            'reviews' => $reviews
+            'activity' => $activity,
+            'stats' => $stats,
+            'similar_chores' => $similar_chores
         ]);
     }
 
@@ -99,17 +153,13 @@ class ChoreController extends Controller
 
         $choreModel = new \App\Models\Chore();
 
-        // Find user assignment
-        $assignment = $this->db->fetch("
-            SELECT * FROM user_chores 
-            WHERE chore_id = ? AND user_id = ? AND status IN ('pending', 'in_progress')
-        ", [$choreId, $userId]);
+        // Find active user assignment
+        $assignment = $choreModel->getAssignment($choreId, $userId, 'in_progress');
 
-        // If not assigned, try to assign and complete (convenience)
+        // If not assigned, try to assign and complete (convenience for the new flow)
         if (!$assignment) {
-            $assignmentId = $choreModel->assign($choreId, $userId, $userId);
+            $assignmentId = $choreModel->assign($choreId, $userId);
             $assignment = $choreModel->getAssignmentById($assignmentId);
-            // Re-fetch to be safe
         }
 
         if (!$assignment) {
@@ -118,29 +168,18 @@ class ChoreController extends Controller
             exit;
         }
 
-        // Nahrání obrázku (optional)
-        $proofImage = null;
-        if (isset($_FILES['proof_image']) && $_FILES['proof_image']['error'] === UPLOAD_ERR_OK) {
-            $uploadResult = $this->uploadFile($_FILES['proof_image']);
-            if (isset($uploadResult['filename'])) {
-                $proofImage = $uploadResult['filename'];
-            }
-        }
-
         $chore = $choreModel->find($choreId);
 
-        // Complete immediately (Verified status)
-        $choreModel->complete($assignment['id'], $proofImage, $this->sanitize($_POST['notes'] ?? ''));
+        // Complete immediately (trust-based)
+        $choreModel->complete($assignment['id']);
 
         // Award Points
         $userModel = new \App\Models\User();
         $userModel->incrementPoints($userId, $chore['points']);
         $_SESSION['user']['points'] += $chore['points'];
 
-        // Notifications removed as per request
-
         View::addFlashMessage('success', "Úkol dokončen! Získali jste {$chore['points']} bodů.");
-        header('Location: /chores/my');
+        header('Location: /chores/' . $choreId);
         exit;
     }
 
@@ -220,17 +259,17 @@ class ChoreController extends Controller
             exit;
         }
 
-        // Check if already assigned
-        $existing = $choreModel->getAssignment($choreId, $userId);
+        // Check if already assigned (in progress)
+        $existing = $choreModel->getAssignment($choreId, $userId, 'in_progress');
         if ($existing) {
-            View::addFlashMessage('warning', 'Tento úkol již máte přiřazen.');
+            View::addFlashMessage('warning', 'Tento úkol již máte rozpracovaný.');
             header('Location: /chores/' . $choreId);
             exit;
         }
 
         // Assign to self
-        // Status 'pending' now means 'in progress/taken'
-        $assignmentId = $choreModel->assign($choreId, $userId, $userId);
+        // Status 'in_progress' means it is currently being worked on
+        $assignmentId = $choreModel->assign($choreId, $userId);
 
         if ($assignmentId) {
             View::addFlashMessage('success', 'Úkol byl úspěšně přijat.');
@@ -326,6 +365,35 @@ class ChoreController extends Controller
 
         View::addFlashMessage('success', 'Úkol byl úspěšně smazán.');
         header('Location: /chores');
+        exit;
+    }
+
+    public function toggleActive($params)
+    {
+        $this->requireRole('manager');
+
+        if (!$this->validateCsrfToken()) {
+            View::addFlashMessage('danger', 'Neplatný CSRF token.');
+            header('Location: /chores/' . $params['id']);
+            exit;
+        }
+
+        $choreId = $params['id'];
+        $choreModel = new \App\Models\Chore();
+        $chore = $choreModel->find($choreId);
+
+        if (!$chore) {
+            View::addFlashMessage('danger', 'Úkol nenalezen.');
+            header('Location: /chores');
+            exit;
+        }
+
+        $newStatus = $chore['is_active'] ? 0 : 1;
+        $choreModel->update($choreId, ['is_active' => $newStatus]);
+
+        $message = $newStatus ? 'Úkol byl aktivován.' : 'Úkol byl deaktivován.';
+        View::addFlashMessage('success', $message);
+        header('Location: /chores/' . $choreId);
         exit;
     }
 }

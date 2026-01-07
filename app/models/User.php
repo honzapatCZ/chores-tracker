@@ -53,7 +53,7 @@ class User
             $params[] = "%{$filters['search']}%";
         }
 
-        if (isset($filters['role'])) {
+        if (!empty($filters['role'])) {
             $query .= " AND role = ?";
             $params[] = $filters['role'];
         }
@@ -84,7 +84,7 @@ class User
             FROM user_chores uc
             JOIN chores c ON uc.chore_id = c.id
             WHERE uc.user_id = ? 
-            AND uc.status = 'verified'
+            AND uc.status = 'completed'
         ", [$userId]);
     }
 
@@ -92,7 +92,7 @@ class User
     {
         return $this->db->fetchAll("
             SELECT id, username, points, profile_image,
-                   (SELECT COUNT(*) FROM user_chores WHERE user_id = users.id AND status = 'verified') as chores_completed
+                   (SELECT COUNT(*) FROM user_chores WHERE user_id = users.id AND status = 'completed') as chores_completed
             FROM users
             WHERE is_active = 1
             ORDER BY points DESC
@@ -126,13 +126,13 @@ class User
         return $this->db->fetch("
             SELECT 
                 COUNT(*) as total_chores,
-                SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END) as completed_chores,
+                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed_chores,
+                SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress_chores,
                 AVG(rating) as avg_rating,
                 MIN(completed_at) as first_completion,
                 MAX(completed_at) as last_completion
             FROM user_chores 
             WHERE user_id = ?
-            AND status = 'verified'
         ", [$userId]);
     }
 
@@ -143,7 +143,7 @@ class User
             FROM user_chores uc
             JOIN chores c ON uc.chore_id = c.id
             WHERE uc.user_id = ? 
-            AND uc.status = 'verified'
+            AND uc.status = 'completed'
             ORDER BY uc.completed_at DESC
             LIMIT 5
         ", [$userId]);
@@ -156,7 +156,7 @@ class User
             FROM user_chores uc
             JOIN chores c ON uc.chore_id = c.id
             WHERE uc.user_id = ? 
-            AND uc.status = 'verified'
+            AND uc.status = 'completed'
             GROUP BY c.category
             ORDER BY count DESC
             LIMIT 5

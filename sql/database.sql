@@ -37,34 +37,11 @@ CREATE TABLE `user_chores` (
   `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   `user_id` INT UNSIGNED NOT NULL,
   `chore_id` INT UNSIGNED NOT NULL,
-  `assigned_by` INT UNSIGNED,
   `assigned_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  `due_date` DATE,
   `completed_at` TIMESTAMP NULL,
-  `proof_image` VARCHAR(255) DEFAULT NULL,
-  `notes` TEXT,
-  `status` ENUM('pending', 'in_progress', 'completed', 'verified', 'rejected') DEFAULT 'pending',
-  `rating` TINYINT CHECK (rating >= 1 AND rating <= 5),
-  `verified_by` INT UNSIGNED,
-  `verified_at` TIMESTAMP NULL,
+  `status` ENUM('in_progress', 'completed', 'rejected') DEFAULT 'in_progress',
   FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
-  FOREIGN KEY (`chore_id`) REFERENCES `chores`(`id`) ON DELETE CASCADE,
-  FOREIGN KEY (`assigned_by`) REFERENCES `users`(`id`) ON DELETE SET NULL,
-  FOREIGN KEY (`verified_by`) REFERENCES `users`(`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- Tabulka notifikací
-CREATE TABLE `notifications` (
-  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  `user_id` INT UNSIGNED NOT NULL,
-  `type` ENUM('assigned', 'completed', 'verified', 'system', 'message') DEFAULT 'system',
-  `title` VARCHAR(255) NOT NULL,
-  `message` TEXT NOT NULL,
-  `related_id` INT UNSIGNED,
-  `related_type` VARCHAR(50),
-  `is_read` BOOLEAN DEFAULT FALSE,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+  FOREIGN KEY (`chore_id`) REFERENCES `chores`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Indexy pro lepší výkon
@@ -72,7 +49,6 @@ CREATE INDEX idx_user_role ON users(role);
 CREATE INDEX idx_chores_category ON chores(category);
 CREATE INDEX idx_user_chores_status ON user_chores(status);
 CREATE INDEX idx_user_chores_due_date ON user_chores(due_date);
-CREATE INDEX idx_notifications_user_read ON notifications(user_id, is_read);
 
 -- Testovací data
 INSERT INTO `users` (`email`, `username`, `password_hash`, `role`, `points`) VALUES
@@ -91,11 +67,6 @@ INSERT INTO `chores` (`title`, `description`, `points`, `category`, `frequency`,
 
 INSERT INTO `user_chores` (`user_id`, `chore_id`, `assigned_by`, `due_date`, `status`, `completed_at`) VALUES
 (3, 1, 2, DATE_ADD(CURDATE(), INTERVAL 1 DAY), 'completed', NOW()),
-(4, 2, 2, CURDATE(), 'pending', NULL),
+(4, 2, 2, CURDATE(), 'in_progress', NULL),
 (5, 3, 2, DATE_ADD(CURDATE(), INTERVAL 3 DAY), 'in_progress', NULL),
-(3, 4, 2, DATE_ADD(CURDATE(), INTERVAL 2 DAY), 'pending', NULL);
-
-INSERT INTO `notifications` (`user_id`, `type`, `title`, `message`, `related_id`, `related_type`) VALUES
-(3, 'assigned', 'Nový úkol', 'Byl vám přiřazen nový úkol: "Umyj nádobí"', 1, 'chore'),
-(4, 'assigned', 'Nový úkol', 'Byl vám přiřazen nový úkol: "Vynést koš"', 2, 'chore'),
-(2, 'completed', 'Úkol dokončen', 'Uživatel user dokončil úkol: "Umyj nádobí"', 1, 'chore');
+(3, 4, 2, DATE_ADD(CURDATE(), INTERVAL 2 DAY), 'in_progress', NULL);

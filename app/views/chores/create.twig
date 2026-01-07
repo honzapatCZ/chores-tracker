@@ -11,48 +11,58 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-8">
-        <div class="card shadow">
-            <div class="card-header bg-primary text-white">
-                <h3 class="mb-0"><i class="bi bi-plus-circle"></i> Vytvořit nový úkol</h3>
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="card-header bg-primary bg-gradient text-white py-4 px-4">
+                <div class="d-flex align-items-center">
+                    <div class="bg-white bg-opacity-25 rounded-circle p-2 me-3">
+                        <i class="bi bi-plus-circle fs-4"></i>
+                    </div>
+                    <div>
+                        <h4 class="mb-0 fw-bold text-white">Vytvořit nový úkol</h4>
+                        <p class="small text-white opacity-75 mb-0">Zadejte detaily pro novou domácí práci</p>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                <form method="POST" action="{{ url('/chores/create') }}" id="createChoreForm">
+            <div class="card-body p-4 p-md-5">
+                <form method="POST" action="{{ url('/chores/create') }}" id="createChoreForm" class="needs-validation" novalidate>
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     
-                    <div class="mb-3">
-                        <label for="title" class="form-label">Název úkolu *</label>
-                        <input type="text" class="form-control" id="title" name="title" required>
-                        <div class="invalid-feedback" id="titleError"></div>
+                    <div class="mb-4">
+                        <label for="title" class="form-label fw-bold small text-uppercase tracking-wider">Název úkolu *</label>
+                        <input type="text" class="form-control form-control-lg rounded-3 border-light-subtle" id="title" name="title" required placeholder="Např. Vysát obývák">
+                        <div class="invalid-feedback" id="titleError">Prosím zadejte název úkolu (min. 3 znaky).</div>
                     </div>
                     
-                    <div class="mb-3">
-                        <label for="description" class="form-label">Popis úkolu</label>
-                        <textarea class="form-control" id="description" name="description" rows="4"></textarea>
-                        <div class="form-text">Můžete použít WYSIWYG editor pro formátování textu.</div>
+                    <div class="mb-4">
+                        <label for="description" class="form-label fw-bold small text-uppercase tracking-wider">Popis úkolu</label>
+                        <textarea class="form-control rounded-3 border-light-subtle" id="description" name="description" rows="4"></textarea>
+                        <div class="form-text small opacity-75">Popište podrobněji, co je potřeba udělat. Můžete použít editor.</div>
                     </div>
                     
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="points" class="form-label">Body</label>
-                            <input type="number" class="form-control" id="points" name="points" value="10" min="1" max="100">
-                            <div class="form-text">Počet bodů za splnění úkolu.</div>
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-6">
+                            <label for="points" class="form-label fw-bold small text-uppercase tracking-wider">Odměna (body)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-body-tertiary border-light-subtle text-primary fw-bold">pts</span>
+                                <input type="number" class="form-control rounded-end-3 border-light-subtle" id="points" name="points" value="10" min="1" max="100">
+                            </div>
                         </div>
                         
-                        <div class="col-md-6 mb-3">
-                            <label for="category" class="form-label">Kategorie</label>
-                            <select class="form-select" id="category" name="category">
-                                <option value="general" selected>Obecné</option>
+                        <div class="col-md-6">
+                            <label for="category" class="form-label fw-bold small text-uppercase tracking-wider">Kategorie</label>
+                            <input type="text" class="form-control rounded-3 border-light-subtle" id="category" name="category" list="categoryList" placeholder="Např. kuchyně, úklid..." value="general">
+                            <datalist id="categoryList">
                                 {% for category in categories %}
-                                    <option value="{{ category.category }}">{{ category.category }}</option>
+                                    <option value="{{ category }}">
                                 {% endfor %}
-                            </select>
+                            </datalist>
                         </div>
                     </div>
                     
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="frequency" class="form-label">Frekvence</label>
-                            <select class="form-select" id="frequency" name="frequency">
+                    <div class="row g-4 mb-5">
+                        <div class="col-md-6">
+                            <label for="frequency" class="form-label fw-bold small text-uppercase tracking-wider">Opakování</label>
+                            <select class="form-select rounded-3 border-light-subtle" id="frequency" name="frequency">
                                 <option value="once" selected>Jednou</option>
                                 <option value="daily">Denně</option>
                                 <option value="weekly">Týdně</option>
@@ -60,18 +70,21 @@
                             </select>
                         </div>
                         
-                        <div class="col-md-6 mb-3">
-                            <label for="estimated_time" class="form-label">Odhadovaný čas (minuty)</label>
-                            <input type="number" class="form-control" id="estimated_time" name="estimated_time" value="30" min="1" max="480">
+                        <div class="col-md-6">
+                            <label for="estimated_time" class="form-label fw-bold small text-uppercase tracking-wider">Odhadovaný čas</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control rounded-start-3 border-light-subtle" id="estimated_time" name="estimated_time" value="30" min="1" max="480">
+                                <span class="input-group-text bg-body-tertiary border-light-subtle opacity-75">minut</span>
+                            </div>
                         </div>
                     </div>
                     
-                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                        <a href="{{ url('/chores') }}" class="btn btn-outline-secondary me-md-2">
-                            <i class="bi bi-x-circle"></i> Zrušit
+                    <div class="d-flex flex-column-reverse flex-md-row justify-content-md-end gap-3 mt-5">
+                        <a href="{{ url('/chores') }}" class="btn btn-outline-secondary rounded-pill px-4 py-2 border-0 bg-body-tertiary">
+                            <i class="bi bi-x-circle me-1"></i> Zrušit
                         </a>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-check-circle"></i> Vytvořit úkol
+                        <button type="submit" class="btn btn-primary rounded-pill px-5 py-2 fw-bold shadow-sm">
+                            <i class="bi bi-check-circle me-1"></i> Vytvořit úkol
                         </button>
                     </div>
                 </form>
@@ -87,37 +100,18 @@
 if (document.getElementById('description')) {
     ClassicEditor
         .create(document.getElementById('description'), {
-            toolbar: [
-                'heading', '|',
-                'bold', 'italic', 'link', '|',
-                'bulletedList', 'numberedList', '|',
-                'undo', 'redo'
-            ]
+            toolbar: ['heading', '|', 'bold', 'italic', 'link', '|', 'bulletedList', 'numberedList', '|', 'undo', 'redo']
         })
-        .catch(error => {
-            console.error(error);
-        });
+        .catch(error => console.error(error));
 }
 
 // Validace formuláře
 document.getElementById('createChoreForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    
     const title = document.getElementById('title').value;
-    let valid = true;
-    
-    // Reset errors
-    document.getElementById('titleError').textContent = '';
-    document.getElementById('title').classList.remove('is-invalid');
-    
-    // Title validation
     if (title.trim().length < 3) {
-        document.getElementById('titleError').textContent = 'Název musí mít alespoň 3 znaky.';
+        e.preventDefault();
         document.getElementById('title').classList.add('is-invalid');
-        valid = false;
-    }
-    
-    if (valid) {
+    } else {
         this.submit();
     }
 });
