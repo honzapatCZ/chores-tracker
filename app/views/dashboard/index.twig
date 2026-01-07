@@ -1,0 +1,239 @@
+{% extends 'layouts/base.twig' %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="display-5 fw-bold">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </h1>
+        <p class="lead">Vítejte zpět, {{ currentUser.username }}! Zde je přehled vašich aktivit.</p>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Celkem bodů</h6>
+                        <h2 class="mb-0">{{ user.points|default(0) }}</h2>
+                    </div>
+                    <i class="bi bi-trophy display-6"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Splněné úkoly</h6>
+                        <h2 class="mb-0">{{ stats.completed_chores|default(0) }}</h2>
+                    </div>
+                    <i class="bi bi-check-circle display-6"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Probíhající</h6>
+                        <h2 class="mb-0">{{ stats.pending_chores|default(0) }}</h2>
+                    </div>
+                    <i class="bi bi-clock display-6"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Ověřené</h6>
+                        <h2 class="mb-0">{{ stats.verified_chores|default(0) }}</h2>
+                    </div>
+                    <i class="bi bi-shield-check display-6"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Current Chores -->
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-list-check"></i> Aktuální úkoly
+                    <a href="{{ url('/chores/my') }}" class="btn btn-sm btn-light float-end">
+                        <i class="bi bi-arrow-right"></i> Všechny
+                    </a>
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if currentChores %}
+                    <div class="list-group">
+                        {% for chore in currentChores %}
+                            <div class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ chore.title }}</h6>
+                                    <small class="text-muted">
+                                        {% if chore.due_date %}
+                                            Do: {{ chore.due_date|date('d.m.Y') }}
+                                        {% endif %}
+                                    </small>
+                                </div>
+                                <p class="mb-1">{{ chore.description|slice(0, 100) }}...</p>
+                                <div class="d-flex justify-content-between align-items-center mt-2">
+                                    <div>
+                                        <span class="badge bg-primary">{{ chore.points }} bodů</span>
+                                        <span class="badge bg-secondary ms-1">{{ chore.category|default('Obecné') }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="badge bg-{{ chore.status == 'pending' ? 'warning' : 'info' }}">
+                                            {{ chore.status == 'pending' ? 'Čeká' : 'Probíhá' }}
+                                        </span>
+                                        <a href="{{ url('/chores/' ~ chore.id) }}" class="btn btn-sm btn-outline-primary ms-2">
+                                            Detail
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-check2-all display-4 text-muted"></i>
+                        <p class="mt-3">Nemáte žádné aktuální úkoly.</p>
+                        <a href="{{ url('/chores') }}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> Najít úkoly
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Leaderboard & Notifications -->
+    <div class="col-lg-4">
+        <!-- Leaderboard -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-trophy"></i> Žebříček
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    {% for user in leaderboard %}
+                        <div class="list-group-item {% if user.username == currentUser.username %}list-group-item-success{% endif %}">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center">
+                                    <span class="badge bg-{{ loop.index <= 3 ? 'warning' : 'secondary' }} me-2">
+                                        {{ loop.index }}
+                                    </span>
+                                    <div>
+                                        <strong>{{ user.username }}</strong>
+                                        {% if user.username == currentUser.username %}
+                                            <span class="badge bg-success ms-2">Vy</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <span class="badge bg-primary">{{ user.points }} bodů</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+
+    </div>
+</div>
+
+<!-- Stats Progress -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-graph-up"></i> Vaše aktivita</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Úspěšnost úkolů</h6>
+                        <div class="progress mb-3" style="height: 20px;">
+                            {% set completionRate = stats.total_chores > 0 ? (stats.completed_chores / stats.total_chores * 100) : 0 %}
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {{ completionRate }}%">
+                                {{ completionRate|round }}%
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            {{ stats.completed_chores|default(0) }} z {{ stats.total_chores|default(0) }} úkolů dokončeno
+                        </small>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h6>Průměrné hodnocení</h6>
+                        <div class="d-flex align-items-center">
+                            <div class="rating-stars me-3">
+                                {% for i in 1..5 %}
+                                    <i class="bi bi-star{{ i <= 3 ? '-fill' : '' }} text-warning"></i>
+                                {% endfor %}
+                            </div>
+                            <span class="h4 mb-0">4.2</span>
+                        </div>
+                        <small class="text-muted">Z 5 hodnocených úkolů</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightning"></i> Rychlé akce</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <a href="{{ url('/chores') }}" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-search"></i> Najít úkoly
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url('/chores/my') }}" class="btn btn-outline-success w-100">
+                            <i class="bi bi-list-check"></i> Moje úkoly
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url('/profile') }}" class="btn btn-outline-info w-100">
+                            <i class="bi bi-person"></i> Můj profil
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% endblock %}

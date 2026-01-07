@@ -1,0 +1,125 @@
+{% extends 'layouts/base.twig' %}
+
+{% block styles %}
+<style>
+.ck-editor__editable {
+    min-height: 200px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h3 class="mb-0"><i class="bi bi-plus-circle"></i> Vytvořit nový úkol</h3>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url('/chores/create') }}" id="createChoreForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Název úkolu *</label>
+                        <input type="text" class="form-control" id="title" name="title" required>
+                        <div class="invalid-feedback" id="titleError"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Popis úkolu</label>
+                        <textarea class="form-control" id="description" name="description" rows="4"></textarea>
+                        <div class="form-text">Můžete použít WYSIWYG editor pro formátování textu.</div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="points" class="form-label">Body</label>
+                            <input type="number" class="form-control" id="points" name="points" value="10" min="1" max="100">
+                            <div class="form-text">Počet bodů za splnění úkolu.</div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label">Kategorie</label>
+                            <select class="form-select" id="category" name="category">
+                                <option value="general" selected>Obecné</option>
+                                {% for category in categories %}
+                                    <option value="{{ category.category }}">{{ category.category }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="frequency" class="form-label">Frekvence</label>
+                            <select class="form-select" id="frequency" name="frequency">
+                                <option value="once" selected>Jednou</option>
+                                <option value="daily">Denně</option>
+                                <option value="weekly">Týdně</option>
+                                <option value="monthly">Měsíčně</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="estimated_time" class="form-label">Odhadovaný čas (minuty)</label>
+                            <input type="number" class="form-control" id="estimated_time" name="estimated_time" value="30" min="1" max="480">
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url('/chores') }}" class="btn btn-outline-secondary me-md-2">
+                            <i class="bi bi-x-circle"></i> Zrušit
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Vytvořit úkol
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Inicializace CKEditor
+if (document.getElementById('description')) {
+    ClassicEditor
+        .create(document.getElementById('description'), {
+            toolbar: [
+                'heading', '|',
+                'bold', 'italic', 'link', '|',
+                'bulletedList', 'numberedList', '|',
+                'undo', 'redo'
+            ]
+        })
+        .catch(error => {
+            console.error(error);
+        });
+}
+
+// Validace formuláře
+document.getElementById('createChoreForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const title = document.getElementById('title').value;
+    let valid = true;
+    
+    // Reset errors
+    document.getElementById('titleError').textContent = '';
+    document.getElementById('title').classList.remove('is-invalid');
+    
+    // Title validation
+    if (title.trim().length < 3) {
+        document.getElementById('titleError').textContent = 'Název musí mít alespoň 3 znaky.';
+        document.getElementById('title').classList.add('is-invalid');
+        valid = false;
+    }
+    
+    if (valid) {
+        this.submit();
+    }
+});
+</script>
+{% endblock %}

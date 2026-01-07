@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="400" height="300" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="300" fill="#f8f9fa"/>
+    
+    <!-- Checkboxes -->
+    <rect x="50" y="50" width="30" height="30" rx="5" fill="#4361ee" opacity="0.8"/>
+    <path d="M60 70 L70 80 L85 65" stroke="white" stroke-width="3" fill="none"/>
+    
+    <rect x="50" y="100" width="30" height="30" rx="5" fill="#4cc9f0" opacity="0.8"/>
+    <path d="M60 120 L70 130 L85 115" stroke="white" stroke-width="3" fill="none"/>
+    
+    <rect x="50" y="150" width="30" height="30" rx="5" fill="#f72585" opacity="0.8"/>
+    
+    <!-- Trophy -->
+    <circle cx="300" cy="100" r="40" fill="#ffd166"/>
+    <path d="M280 100 L320 100" stroke="#ff9e00" stroke-width="4"/>
+    <path d="M290 100 L290 160 L310 160 L310 100" fill="#ff9e00"/>
+    <path d="M285 160 L315 160 L310 180 L290 180 Z" fill="#ff9e00"/>
+    
+    <!-- Person -->
+    <circle cx="200" cy="80" r="20" fill="#7209b7"/>
+    <path d="M200 100 L200 160" stroke="#7209b7" stroke-width="8"/>
+    <path d="M160 140 L240 140" stroke="#7209b7" stroke-width="8"/>
+    <path d="M180 200 L220 200" stroke="#7209b7" stroke-width="8"/>
+    
+    <!-- Stars -->
+    <path d="M350 50 L360 70 L380 70 L365 85 L370 105 L350 95 L330 105 L335 85 L320 70 L340 70 Z" 
+          fill="#ffd700"/>
+    <path d="M350 200 L360 220 L380 220 L365 235 L370 255 L350 245 L330 255 L335 235 L320 220 L340 220 Z" 
+          fill="#ffd700" opacity="0.7"/>
+    
+    <!-- Text -->
+    <text x="200" y="250" text-anchor="middle" font-family="Arial" font-size="18" fill="#333">
+        Chores Tracker
+    </text>
+</svg>

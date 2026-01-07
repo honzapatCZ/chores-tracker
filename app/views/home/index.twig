@@ -1,0 +1,95 @@
+{% extends 'layouts/base.twig' %}
+
+{% block content %}
+<div class="row align-items-center min-vh-50">
+    <div class="col-lg-6">
+        <h1 class="display-4 fw-bold mb-4">Sledujte a spravujte domácí práce</h1>
+        <p class="lead mb-4">
+            Chores Tracker je webová aplikace pro efektivní správu domácích prací. 
+            Přiřazujte úkoly, sledujte pokrok a motivujte se bodovým systémem.
+        </p>
+        <div class="d-grid gap-2 d-md-flex justify-content-md-start">
+            {% if isLoggedIn %}
+                <a href="{{ url('/dashboard') }}" class="btn btn-primary btn-lg px-4 me-md-2">
+                    <i class="bi bi-speedometer2"></i> Jít na Dashboard
+                </a>
+            {% else %}
+                <a href="{{ url('/register') }}" class="btn btn-primary btn-lg px-4 me-md-2">
+                    <i class="bi bi-person-plus"></i> Zaregistrovat se
+                </a>
+                <a href="{{ url('/login') }}" class="btn btn-outline-secondary btn-lg px-4">
+                    <i class="bi bi-box-arrow-in-right"></i> Přihlásit se
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <img src="{{ asset('images/chores-illustration.svg') }}" alt="Chores Illustration" class="img-fluid">
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <i class="bi bi-list-check display-4 text-primary mb-3"></i>
+                <h3 class="card-title">Správa úkolů</h3>
+                <p class="card-text">
+                    Vytvářejte, přiřazujte a sledujte domácí práce. Přehledný systém pro celou domácnost.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <i class="bi bi-trophy display-4 text-warning mb-3"></i>
+                <h3 class="card-title">Bodový systém</h3>
+                <p class="card-text">
+                    Za plnění úkolů získávejte body. Soutěžte s ostatními v žebříčku nejaktivnějších.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <i class="bi bi-bell display-4 text-success mb-3"></i>
+                <h3 class="card-title">Real-time notifikace</h3>
+                <p class="card-text">
+                    Okamžité upozornění na nové úkoly, schválení práce nebo důležité zprávy.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if leaderboard %}
+<div class="row mt-5 mb-5 justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-0 shadow">
+            <div class="card-header bg-primary text-white text-center py-3">
+                <h3 class="mb-0"><i class="bi bi-trophy-fill text-warning me-2"></i>Nejlepší pracanti</h3>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for user in leaderboard %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center p-3">
+                            <div class="d-flex align-items-center">
+                                <span class="badge bg-{{ loop.first ? 'warning' : (loop.index == 2 ? 'secondary' : (loop.index == 3 ? 'danger' : 'light text-dark border')) }} rounded-pill me-3 fs-5" style="width: 2.5rem; height: 2.5rem; display: flex; align-items: center; justify-content: center;">
+                                    {{ loop.index }}
+                                </span>
+                                <div>
+                                    <h5 class="mb-0">{{ user.username }}</h5>
+                                </div>
+                            </div>
+                            <span class="badge bg-primary rounded-pill fs-6">{{ user.points }} bodů</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

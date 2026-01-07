@@ -1,0 +1,99 @@
+{% extends "layouts/base.twig" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-pencil-square text-primary"></i> Upravit úkol</h1>
+            <a href="/chores/{{ chore.id }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Zpět na detail
+            </a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form action="/chores/{{ chore.id }}/edit" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Název úkolu</label>
+                        <input type="text" class="form-control" id="title" name="title" value="{{ chore.title }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Popis</label>
+                        <textarea class="form-control" id="description" name="description" rows="4">{{ chore.description }}</textarea>
+                        <div class="form-text">Můžete použít HTML formátování.</div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label">Kategorie</label>
+                            <input type="text" class="form-control" id="category" name="category" value="{{ chore.category }}" list="categoryList">
+                            <datalist id="categoryList">
+                                {% for cat in categories %}
+                                    <option value="{{ cat.category }}">
+                                {% endfor %}
+                                <option value="kitchen">Kuchyně</option>
+                                <option value="cleaning">Úklid</option>
+                                <option value="shopping">Nákupy</option>
+                                <option value="pets">Domácí mazlíčci</option>
+                                <option value="general">Obecné</option>
+                            </datalist>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="points" class="form-label">Body za splnění</label>
+                            <input type="number" class="form-control" id="points" name="points" value="{{ chore.points }}" min="1" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="estimated_time" class="form-label">Odhadovaný čas (minuty)</label>
+                            <input type="number" class="form-control" id="estimated_time" name="estimated_time" value="{{ chore.estimated_time }}" min="1">
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="frequency" class="form-label">Frekvence</label>
+                            <select class="form-select" id="frequency" name="frequency">
+                                <option value="once" {% if chore.frequency == 'once' %}selected{% endif %}>Jednorázově</option>
+                                <option value="daily" {% if chore.frequency == 'daily' %}selected{% endif %}>Denně</option>
+                                <option value="weekly" {% if chore.frequency == 'weekly' %}selected{% endif %}>Týdně</option>
+                                <option value="monthly" {% if chore.frequency == 'monthly' %}selected{% endif %}>Měsíčně</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4 form-check">
+                        <input type="checkbox" class="form-check-input" id="is_active" name="is_active" {% if chore.is_active %}checked{% endif %}>
+                        <label class="form-check-label" for="is_active">Úkol je aktivní</label>
+                        <div class="form-text">Neaktivní úkoly nelze přiřazovat.</div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-save"></i> Uložit změny
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-danger mt-4">
+            <div class="card-header bg-danger text-white">
+                <i class="bi bi-exclamation-triangle-fill"></i> Nebezpečná zóna
+            </div>
+            <div class="card-body">
+                <p>Smazání úkolu je nevratné. Budou smazána i všechna přiřazení a historie tohoto úkolu.</p>
+                <form action="/chores/{{ chore.id }}/delete" method="POST" onsubmit="return confirm('Opravdu chcete smazat tento úkol? Tato akce je nevratná.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash"></i> Smazat úkol
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

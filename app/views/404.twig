@@ -1,0 +1,80 @@
+{% extends 'layouts/base.twig' %}
+
+{% block content %}
+<div class="row justify-content-center min-vh-50">
+    <div class="col-md-8 col-lg-6 text-center">
+        <div class="error-container py-5">
+            <i class="bi bi-exclamation-triangle display-1 text-warning mb-4"></i>
+            <h1 class="display-4 fw-bold">404</h1>
+            <h2 class="mb-4">Stránka nenalezena</h2>
+            <p class="lead mb-4">
+                Omlouváme se, ale požadovaná stránka neexistuje nebo byla přesunuta.
+                Zkontrolujte prosím URL adresu nebo se vraťte na hlavní stránku.
+            </p>
+            <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                <a href="{{ url('/') }}" class="btn btn-primary btn-lg px-4">
+                    <i class="bi bi-house"></i> Domů
+                </a>
+                <a href="{{ url('/dashboard') }}" class="btn btn-outline-primary btn-lg px-4">
+                    <i class="bi bi-speedometer2"></i> Dashboard
+                </a>
+                <button onclick="history.back()" class="btn btn-outline-secondary btn-lg px-4">
+                    <i class="bi bi-arrow-left"></i> Zpět
+                </button>
+            </div>
+        </div>
+        
+        <div class="mt-5">
+            <h5 class="mb-3">Možná jste hledali:</h5>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <i class="bi bi-list-task display-6 text-primary mb-3"></i>
+                            <h5 class="card-title">Úkoly</h5>
+                            <a href="{{ url('/chores') }}" class="stretched-link"></a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <i class="bi bi-person display-6 text-success mb-3"></i>
+                            <h5 class="card-title">Profil</h5>
+                            <a href="{{ url('/profile') }}" class="stretched-link"></a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <i class="bi bi-trophy display-6 text-warning mb-3"></i>
+                            <h5 class="card-title">Žebříček</h5>
+                            <a href="{{ url('/dashboard') }}#leaderboard" class="stretched-link"></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.error-container {
+    animation: fadeIn 0.8s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.card {
+    transition: transform 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+}
+</style>
+{% endblock %}

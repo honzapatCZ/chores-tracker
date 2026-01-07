@@ -1,0 +1,314 @@
+{% extends 'layouts/base.twig' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">
+                        <i class="bi bi-pencil"></i> Editovat uživatele: {{ user.username }}
+                    </h3>
+                    <a href="{{ url('/admin/users') }}" class="btn btn-light btn-sm">
+                        <i class="bi bi-arrow-left"></i> Zpět
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url('/admin/users/' ~ user.id ~ '/edit') }}" id="editUserForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <!-- User Info -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-person-circle"></i> Základní informace</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="username" class="form-label">Uživatelské jméno *</label>
+                                    <input type="text" class="form-control" id="username" name="username" 
+                                           value="{{ user.username }}" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="email" class="form-label">Email *</label>
+                                    <input type="email" class="form-control" id="email" name="email" 
+                                           value="{{ user.email }}" required>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="role" class="form-label">Role *</label>
+                                    <select class="form-select" id="role" name="role" required>
+                                        <option value="user" {% if user.role == 'user' %}selected{% endif %}>Uživatel</option>
+                                        <option value="manager" {% if user.role == 'manager' %}selected{% endif %}>Manažer</option>
+                                        <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Administrátor</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="points" class="form-label">Body</label>
+                                    <input type="number" class="form-control" id="points" name="points" 
+                                           value="{{ user.points }}" min="0">
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="is_active" 
+                                               name="is_active" {% if user.is_active %}checked{% endif %}>
+                                        <label class="form-check-label" for="is_active">
+                                            Aktivní účet
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="send_email" 
+                                               name="send_email" checked>
+                                        <label class="form-check-label" for="send_email">
+                                            Poslat email o změnách
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Password Change -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-key"></i> Změna hesla</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle"></i>
+                                Vyplňte pouze pokud chcete změnit heslo uživatele.
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="password" class="form-label">Nové heslo</label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" id="password" name="password">
+                                        <button type="button" class="btn btn-outline-secondary password-toggle">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="confirm_password" class="form-label">Potvrzení hesla</label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" id="confirm_password" name="confirm_password">
+                                        <button type="button" class="btn btn-outline-secondary password-toggle">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- User Stats -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-graph-up"></i> Statistiky uživatele</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row text-center">
+                                <div class="col-md-3 mb-3">
+                                    <div class="h4 text-primary">{{ user.points }}</div>
+                                    <small class="text-muted">Celkem bodů</small>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <div class="h4 text-success">{{ user_stats.completed_chores|default(0) }}</div>
+                                    <small class="text-muted">Splněných úkolů</small>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <div class="h4 text-warning">
+                                        {{ user_stats.avg_rating|default(0)|number_format(1) }}
+                                    </div>
+                                    <small class="text-muted">Průměrné hodnocení</small>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <div class="h4 text-info">{{ user_stats.total_chores|default(0) }}</div>
+                                    <small class="text-muted">Celkem úkolů</small>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12">
+                                    <small class="text-muted">
+                                        Členem od: {{ user.created_at|date('d.m.Y H:i') }} • 
+                                        Naposledy aktivní: {{ user.updated_at|date('d.m.Y H:i') }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Danger Zone -->
+                    <div class="card border-danger">
+                        <div class="card-header bg-danger text-white">
+                            <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Nebezpečná zóna</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-octagon"></i>
+                                <strong>Varování:</strong> Tyto akce jsou nevratné. Používejte je s rozvahou.
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <button type="button" class="btn btn-outline-danger w-100" 
+                                            onclick="resetUserPassword()">
+                                        <i class="bi bi-key"></i> Resetovat heslo
+                                    </button>
+                                    <div class="form-text">
+                                        Pošle uživateli email s odkazem pro resetování hesla.
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <button type="button" class="btn btn-outline-danger w-100" 
+                                            onclick="deleteUserAccount()" 
+                                            {% if user.id == currentUser.id %}disabled{% endif %}>
+                                        <i class="bi bi-trash"></i> Smazat účet
+                                    </button>
+                                    <div class="form-text">
+                                        Trvale odstraní uživatelský účet a všechna jeho data.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Form Actions -->
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                        <a href="{{ url('/admin/users') }}" class="btn btn-outline-secondary me-md-2">
+                            <i class="bi bi-x-circle"></i> Zrušit
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Uložit změny
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Password toggle
+document.querySelectorAll('.password-toggle').forEach(button => {
+    button.addEventListener('click', function() {
+        const input = this.previousElementSibling;
+        const icon = this.querySelector('i');
+        
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('bi-eye');
+            icon.classList.add('bi-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.remove('bi-eye-slash');
+            icon.classList.add('bi-eye');
+        }
+    });
+});
+
+// Form validation
+document.getElementById('editUserForm').addEventListener('submit', function(e) {
+    const password = document.getElementById('password').value;
+    const confirmPassword = document.getElementById('confirm_password').value;
+    
+    if (password || confirmPassword) {
+        if (password !== confirmPassword) {
+            e.preventDefault();
+            alert('Hesla se neshodují.');
+            return false;
+        }
+        
+        if (password.length < 6) {
+            e.preventDefault();
+            alert('Heslo musí mít alespoň 6 znaků.');
+            return false;
+        }
+    }
+});
+
+// Reset password
+function resetUserPassword() {
+    if (confirm('Opravdu chcete resetovat heslo tohoto uživatele? Pošle se email s odkazem pro resetování.')) {
+        fetch(`/admin/users/{{ user.id }}/reset-password`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `csrf_token={{ csrf_token() }}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Email pro resetování hesla byl odeslán.');
+            } else {
+                alert(data.error || 'Chyba při resetování hesla.');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Chyba při komunikaci se serverem.');
+        });
+    }
+}
+
+// Delete account
+function deleteUserAccount() {
+    if (confirm('OPRAVDU CHCETE SMAZAT TENTO ÚČET? VŠECHNA DATA BUDOU TRVALE SMAZÁNA A NEBUDOU MOŽNÉ OBNOVIT!\n\nZadejte "DELETE" pro potvrzení:')) {
+        const confirmation = prompt('Pro potvrzení smazání zadejte "DELETE":');
+        
+        if (confirmation === 'DELETE') {
+            const formData = new FormData();
+            formData.append('csrf_token', '{{ csrf_token() }}');
+            
+            fetch(`/admin/users/{{ user.id }}/delete`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Účet byl úspěšně smazán.');
+                    window.location.href = '/admin/users';
+                } else {
+                    alert(data.error || 'Chyba při mazání účtu.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Chyba při komunikaci se serverem.');
+            });
+        }
+    }
+}
+
+// Role change confirmation
+document.getElementById('role').addEventListener('change', function() {
+    const newRole = this.value;
+    const oldRole = '{{ user.role }}';
+    
+    if (newRole !== oldRole) {
+        if (newRole === 'admin') {
+            if (!confirm('Udělujete tomuto uživateli administrátorská práva. Pokračovat?')) {
+                this.value = oldRole;
+            }
+        } else if (oldRole === 'admin' && newRole !== 'admin') {
+            if (!confirm('Odebíráte tomuto uživateli administrátorská práva. Pokračovat?')) {
+                this.value = oldRole;
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

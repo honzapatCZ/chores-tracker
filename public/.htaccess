@@ -1,0 +1,41 @@
+RewriteEngine On
+
+# Front controller
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]
+
+# Security headers
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Cache static assets
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|jpg|jpeg|png|gif|ico|svg)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>
+
+# Disable directory listing
+Options -Indexes
+
+# Protect sensitive files (DO NOT block .php globally)
+<FilesMatch "\.(env|log|ini|sql)$">
+    Require all denied
+</FilesMatch>
+
+# Allow API and SSE explicitly (usually unnecessary, but safe)
+<FilesMatch "^(api|sse)\.php$">
+    Require all granted
+</FilesMatch>
+
+# Compression
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE \
+        text/html text/plain text/xml \
+        text/css text/javascript \
+        application/javascript application/json
+</IfModule>

@@ -1,0 +1,130 @@
+{% extends "layouts/base.twig" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="bi bi-people-fill text-primary"></i> Správa uživatelů</h1>
+    </div>
+    <div class="col-md-6 text-end">
+        <a href="/admin/users/create" class="btn btn-primary disabled" title="Funkce není dostupná">
+            <i class="bi bi-person-plus"></i> Nový uživatel
+        </a>
+    </div>
+</div>
+
+<!-- Statistiky -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="widget">
+            <div class="d-flex align-items-center">
+                <div class="widget-icon text-primary me-3">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-0">Celkem uživatelů</h6>
+                    <h3 class="mb-0">{{ stats.total_users }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="widget">
+            <div class="d-flex align-items-center">
+                <div class="widget-icon text-warning me-3">
+                    <i class="bi bi-trophy"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-0">Celkem bodů</h6>
+                    <h3 class="mb-0">{{ stats.total_points|number_format }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="widget">
+            <div class="d-flex align-items-center">
+                <div class="widget-icon text-success me-3">
+                    <i class="bi bi-graph-up"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-0">Průměr bodů</h6>
+                    <h3 class="mb-0">{{ stats.avg_points|number_format(1) }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtry -->
+<div class="card mb-4 shadow-sm">
+    <div class="card-body">
+        <form action="/manager/users" method="GET" class="row g-3">
+            <div class="col-md-8">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" name="search" placeholder="Hledat jméno nebo email..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-4 text-end">
+                <button type="submit" class="btn btn-primary w-100">Filtrovat</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Seznam uživatelů -->
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th scope="col">Uživatel</th>
+                    <th scope="col">Email</th>
+                    <th scope="col" class="text-center">Stav</th>
+                    <th scope="col" class="text-center">Body</th>
+                    <th scope="col" class="text-end">Akce</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <img src="{{ user.profile_image ? '/uploads/' ~ user.profile_image : '/assets/images/default-avatar.png' }}" 
+                                 class="rounded-circle me-2" width="40" height="40" alt="{{ user.username }}">
+                            <span class="fw-bold">{{ user.username }}</span>
+                        </div>
+                    </td>
+                    <td>{{ user.email }}</td>
+                    <td class="text-center">
+                        {% if user.is_active %}
+                            <span class="badge bg-success rounded-pill">Aktivní</span>
+                        {% else %}
+                            <span class="badge bg-secondary rounded-pill">Neaktivní</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center fw-bold text-primary">{{ user.points }}</td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm">
+                            <a href="/profile/{{ user.id }}" class="btn btn-outline-secondary" title="Zobrazit profil">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="/admin/users/{{ user.id }}/edit" class="btn btn-outline-primary" title="Upravit (Admin)">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-4 text-muted">
+                        <i class="bi bi-info-circle display-4 d-block mb-3"></i>
+                        Žádní uživatelé nebyli nalezeni.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
