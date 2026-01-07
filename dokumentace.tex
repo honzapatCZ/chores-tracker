@@ -1,0 +1,285 @@
+\documentclass[czech, sem, kiv, he, viewonly]{fasthesis}
+\title{KIV/WEB -- Chores Tracker - webová aplikace pro správu domácích úkolů}
+\author{JAN}{PATROVSKÝ}{}{}
+\supervisor{Ing. Martin Dostal, Ph.D.}
+\nobastardtitle
+\nocopyrightnotice
+\lstset{
+    inputencoding=utf8,
+    extendedchars=true,
+    basicstyle=\ttfamily\small,
+    frame=single,
+    breaklines=true,
+    columns=fullflexible,
+    captionpos=b
+}
+\begin{document}
+\frontpages[notm]
+\tableofcontents
+
+\chapter{Popis aplikace}
+
+Chores Tracker je webová aplikace pro správu domácích úkolů a jejich přidělování členům domácnosti. Jedná se o systém pro evidenci a sledování splněných prací s bodovým ohodnocením a žebříčkem uživatelů.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=1.0\textwidth]{screen.jpg}
+\caption{Pohled na aplikaci}
+\end{figure}
+
+\section{Hlavní funkce aplikace}
+\begin{itemize}
+    \item \textbf{Správa uživatelů} – registrace, přihlášení, úprava profilu
+    \item \textbf{Role} – tři úrovně oprávnění (uživatel, manažer, administrátor)
+    \item \textbf{Správa úkolů} – vytváření, úprava a mazání úkolů včetně kategorizace
+    \item \textbf{Bodový systém} – každý úkol má přidělené body, které uživatel získá po splnění
+    \item \textbf{Žebříček uživatelů} – real-time zobrazení pořadí uživatelů podle získaných bodů
+    \item \textbf{Přehledový dashboard} – statistiky a aktuální stav úkolů
+    \item \textbf{Kategorizace úkolů} – rozdělení úkolů do kategorií (kuchyně, úklid, nákupy atd.)
+\end{itemize}
+
+\chapter{Použité technologie}
+
+\section{Backend}
+\begin{itemize}
+    \item \textbf{PHP 8.1+} – hlavní programovací jazyk aplikace
+    \begin{itemize}
+        \item Využívá objektově orientované programování (OOP)
+        \item PSR-4 autoloading pro automatické načítání tříd
+        \item Implementace vlastního MVC frameworku v adresáři \texttt{app/core}
+    \end{itemize}
+    \item \textbf{MySQL 8.0+} – databázový systém
+    \begin{itemize}
+        \item Použit pro ukládání uživatelů, úkolů a přiřazení
+        \item Databázová vrstva s prepared statements (ochrana proti SQL injection)
+    \end{itemize}
+    \item \textbf{Composer} – správce závislostí PHP
+    \begin{itemize}
+        \item Twig (šablonovací systém)
+        \item Whoops (vývojové zobrazení chyb)
+    \end{itemize}
+\end{itemize}
+
+\section{Frontend}
+\begin{itemize}
+    \item \textbf{Twig 3.0} – šablonovací systém pro oddělení prezentační vrstvy
+    \begin{itemize}
+        \item Všechny pohledy v adresáři \texttt{app/views}
+        \item Layout system pro znovupoužitelnost komponent
+    \end{itemize}
+    \item \textbf{JavaScript (Vanilla JS)} – interaktivita a validace formulářů
+    \begin{itemize}
+        \item SSE (Server-Sent Events) pro real-time aktualizace žebříčku
+        \item API klient pro AJAX komunikaci
+    \end{itemize}
+    \item \textbf{CSS} – vlastní stylování aplikace
+    \begin{itemize}
+        \item Responzivní design
+        \item Moderní vzhled s využitím gradientů a animací
+    \end{itemize}
+\end{itemize}
+
+\section{Infrastruktura}
+\begin{itemize}
+    \item \textbf{Docker} – kontejnerizace aplikace (volitelné)
+    \begin{itemize}
+        \item Docker Compose pro orchestraci PHP a MySQL služeb
+        \item Nginx jako webový server v produkčním prostředí
+    \end{itemize}
+    \item \textbf{Git} – verzování kódu
+\end{itemize}
+
+\chapter{Adresářová struktura}
+
+\begin{lstlisting}[caption={Adresářová struktura projektu}]
+chores-tracker/
+├── app/                        # Hlavni aplikacni logika
+│   ├── controllers/            # Controllery (MVC vzor)
+│   │   ├── AdminController.php       # Sprava uzivatelu (admin rozhrani)
+│   │   ├── ApiController.php         # REST API endpointy
+│   │   ├── AuthController.php        # Autentizace (login, registrace, logout)
+│   │   ├── ChoreController.php       # Sprava ukolu (CRUD operace)
+│   │   ├── DashboardController.php   # Hlavni prehledova stranka
+│   │   ├── HomeController.php        # Uvodni stranka
+│   │   ├── LeaderboardController.php # Zebricek uzivatelu
+│   │   ├── SseController.php         # Server-Sent Events
+│   │   └── UserController.php        # Sprava uzivatelskeho profilu
+│   │
+│   ├── core/                   # Jadro frameworku
+│   │   ├── Auth.php                  # Autentizacni logika, sprava session
+│   │   ├── Controller.php            # Zakladni trida pro vsechny controllery
+│   │   ├── Database.php              # Databazova vrstva (PDO wrapper)
+│   │   ├── Router.php                # Smerovani pozadavku na controllery
+│   │   └── View.php                  # Renderovani Twig sablon
+│   │
+│   ├── models/                 # Modely (MVC vzor)
+│   │   ├── Chore.php                 # Model pro ukoly
+│   │   └── User.php                  # Model pro uzivatele
+│   │
+│   └── views/                  # Twig sablony
+│       ├── layouts/                  # Zakladni layout (hlavicka, paticka)
+│       ├── home/                     # Uvodni stranka
+│       ├── auth/                     # Prihlaseni a registrace
+│       ├── dashboard/                # Dashboard
+│       ├── chores/                   # Sprava ukolu (seznam, detail, formulare)
+│       ├── user/                     # Uzivatelsky profil
+│       ├── admin/                    # Administratorske rozhrani
+│       ├── leaderboard/              # Zebricek
+│       └── 404.twig                  # Chybova stranka
+│
+├── config/                     # Konfiguracni soubory
+│   ├── config.php                    # Hlavni konfigurace (databaze, paths)
+│   └── routes.php                    # Definice aplikacnich rout
+│
+├── public/                     # Verejne pristupny adresar (document root)
+│   ├── assets/                       # Staticke soubory
+│   │   ├── css/                      # Stylovani
+│   │   ├── js/                       # JavaScript skripty
+│   │   │   ├── main.js               # Hlavni JS logika
+│   │   │   ├── api-client.js         # AJAX komunikace
+│   │   │   ├── leaderboard-sse.js    # SSE pro zebricek
+│   │   │   └── validation.js         # Validace formularu
+│   │   └── images/                   # Obrazky
+│   ├── uploads/                      # Nahrane soubory (profilove fotky)
+│   ├── index.php                     # Vstupni bod aplikace
+│   ├── api.php                       # Vstupni bod pro API
+│   ├── sse.php                       # Vstupni bod pro SSE
+│   └── .htaccess                     # Apache konfigurace (URL rewriting)
+│
+├── sql/                        # SQL skripty
+│   └── database.sql                  # Schema databaze a testovaci data
+│
+├── vendor/                     # Composer zavislosti (generovano)
+│
+├── .env                        # Konfiguracni promenne prostredi
+├── .env.example                # Vzorovy konfiguracni soubor
+├── composer.json               # Definice PHP zavislosti
+├── composer.lock               # Zamcene verze zavislosti
+├── docker-compose.yml          # Docker compose konfigurace
+├── Dockerfile                  # Docker image
+
+\end{lstlisting}
+
+\chapter{Architektura aplikace}
+
+Aplikace je postavena na architektuře \textbf{MVC (Model-View-Controller)} s vlastní implementací lightweight frameworku pro routování (Router.php), Twig (View.php), autentizaci (Auth.php) a databázi (Database.php).
+
+\section{Core komponenty (\texttt{app/core/})}
+
+\subsection{Database.php}
+Singleton třída pro správu databázového spojení pomocí PDO. Poskytuje metody pro provádění SQL dotazů s prepared statements:
+\begin{itemize}
+    \item \texttt{query()} – provádění SQL dotazů
+    \item \texttt{fetch()} – načtení jednoho řádku
+    \item \texttt{fetchAll()} – načtení všech řádků
+    \item \texttt{insert()}, \texttt{update()}, \texttt{delete()} – pomocné CRUD metody
+\end{itemize}
+
+\subsection{Router.php}
+Zpracovává HTTP požadavky a směruje je na příslušné controllery a metody podle definicí v \texttt{config/routes.php}. Podporuje dynamické parametry v URL.
+
+\subsection{Controller.php}
+Základní třída pro všechny controllery. Poskytuje:
+\begin{itemize}
+    \item \texttt{requireAuth()} – kontrola přihlášení
+    \item \texttt{requireRole()} – kontrola oprávnění
+    \item \texttt{validateCsrfToken()} – ochrana proti CSRF útokům
+    \item \texttt{uploadFile()} – nahrávání souborů
+    \item \texttt{jsonResponse()} – vracení JSON odpovědí
+    \item \texttt{sanitize()} – sanitizace vstupů
+\end{itemize}
+
+\subsection{View.php}
+Wrapper pro Twig šablonovací systém. Umožňuje renderování pohledů a správu flash zpráv pro uživatele.
+
+\subsection{Auth.php}
+Správa autentizace uživatelů, včetně session managementu, přihlašování a kontroly oprávnění.
+
+\section{Modely (\texttt{app/models/})}
+
+\subsection{User.php}
+Model pro práci s uživateli. Klíčové metody:
+\begin{itemize}
+    \item \texttt{find(\$id)} – nalezení uživatele podle ID
+    \item \texttt{findByEmail(\$email)}, \texttt{findByUsername(\$username)} – vyhledávání
+    \item \texttt{create(\$data)}, \texttt{update(\$id, \$data)}, \texttt{delete(\$id)} – CRUD operace
+    \item \texttt{getAll(\$filters)} – načtení seznamu uživatelů s filtrováním
+    \item \texttt{getLeaderboard(\$limit)} – žebříček podle bodů
+    \item \texttt{incrementPoints(\$userId, \$points)} – přičtení bodů
+    \item \texttt{getStats(\$userId)} – statistiky uživatele
+\end{itemize}
+
+\subsection{Chore.php}
+Model pro správu úkolů. Klíčové metody:
+\begin{itemize}
+    \item \texttt{find(\$id)}, \texttt{create(\$data)}, \texttt{update(\$id, \$data)}, \texttt{delete(\$id)} – CRUD
+    \item \texttt{getAll(\$filters)} – seznam úkolů s filtrováním podle kategorie
+    \item \texttt{assign(\$choreId, \$userId)} – přiřazení úkolu uživateli
+    \item \texttt{getUserChores(\$userId, \$status)} – úkoly konkrétního uživatele
+    \item \texttt{complete(\$assignmentId)} – označení úkolu jako splněného
+    \item \texttt{getCategories()} – seznam všech kategorií
+    \item \texttt{getCompletedAssignments(\$choreId)} – historie splnění úkolu
+    \item \texttt{getListStats(\$filters)} – statistiky pro výpis úkolů
+\end{itemize}
+
+\section{Controllery (\texttt{app/controllers/})}
+
+\begin{itemize}
+    \item \textbf{AuthController.php} – správa autentizace (přihlášení, registrace, odhlášení)
+    \item \textbf{DashboardController.php} – hlavní přehled aplikace, zobrazení statistik
+    \item \textbf{ChoreController.php} – CRUD operace nad úkoly
+    \item \textbf{AdminController.php} – administrátorské rozhraní pro správu uživatelů
+    \item \textbf{UserController.php} – správa uživatelského profilu
+    \item \textbf{LeaderboardController.php} – zobrazení žebříčku uživatelů
+    \item \textbf{SseController.php} – Server-Sent Events endpoint pro real-time aktualizace
+    \item \textbf{ApiController.php} – REST API endpointy pro AJAX komunikaci
+\end{itemize}
+
+\section{Pohledy (\texttt{app/views/})}
+Všechny pohledy jsou implementovány pomocí Twig šablon. Využívají:
+\begin{itemize}
+    \item Dědičnost šablon (\texttt{extends})
+    \item Bloky pro vkládání obsahu (\texttt{block})
+    \item Podmínky a cykly (\texttt{if}, \texttt{for})
+    \item Filtry pro formátování dat
+\end{itemize}
+
+\chapter{Seznam výchozích uživatelů}
+
+Po importu databáze (\texttt{sql/database.sql}) jsou v systému k dispozici tito testovací uživatelé:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llll}
+\toprule
+\textbf{Email} & \textbf{Uživatelské jméno} & \textbf{Heslo} & \textbf{Role} \\
+\midrule
+admin@example.com & admin & password & admin \\
+manager@example.com & manager & password & manager \\
+user@example.com & user & password & user \\
+\bottomrule
+\end{tabular}
+\caption{Testovací uživatelé}
+\end{table}
+
+\textbf{Poznámka:} Všechna hesla jsou hashována pomocí \texttt{password\_hash()} s algoritmem \texttt{bcrypt}. Výchozí heslo pro všechny účty je \textbf{\texttt{password}}.
+
+\section{Oprávnění rolí}
+\begin{itemize}
+    \item \textbf{admin} – plný přístup ke všem funkcím včetně správy uživatelů
+    \item \textbf{manager} – vytváření a správa úkolů
+    \item \textbf{user} – zobrazení, přebrání a dokončení úkolů, sledování vlastních statistik
+\end{itemize}
+
+\chapter{Závěr}
+
+Aplikace Chores Tracker představuje kompletní systém pro správu domácích úkolů s moderní architekturou MVC, real-time aktualizacemi a oprávněním na základě rolí. Projekt demonstruje znalosti PHP, MySQL, MVC architektury, práce s šablonami (Twig), zabezpečení webových aplikací (CSRF, password hashing, escaping) a interaktivních technologií (SSE, AJAX).
+
+\appendix
+\backmatter
+
+\listoffigures
+\listoftables
+\listoflistings
+
+\end{document}

@@ -1,4 +1,4 @@
-// Form validation utilities
+// validace utilitky
 
 const Validation = {
     patterns: {
@@ -21,17 +21,17 @@ const Validation = {
         dateFuture: 'Datum musí být v budoucnosti.'
     },
 
-    validateField: function(field) {
+    validateField: function (field) {
         const value = field.value.trim();
         const constraints = field.dataset;
         let errors = [];
 
-        // Required validation
+        // povinny pole check
         if (field.required && !value) {
             errors.push(this.messages.required);
         }
 
-        // Pattern validation
+        // check podle patternu
         if (value && constraints.pattern) {
             const pattern = this.patterns[constraints.pattern];
             if (pattern && !pattern.test(value)) {
@@ -66,7 +66,7 @@ const Validation = {
             }
         }
 
-        // Date validation
+        // datum check
         if (field.type === 'date' && value) {
             const date = new Date(value);
             const today = new Date();
@@ -80,29 +80,29 @@ const Validation = {
         return errors;
     },
 
-    validateForm: function(form) {
+    validateForm: function (form) {
         const fields = form.querySelectorAll('[data-validate]');
         let isValid = true;
         const errors = {};
 
         fields.forEach(field => {
             const fieldErrors = this.validateField(field);
-            
+
             if (fieldErrors.length > 0) {
                 isValid = false;
                 errors[field.name] = fieldErrors;
-                
-                // Show errors
+
+                // ukaz errory
                 this.showFieldError(field, fieldErrors[0]);
             } else {
                 this.clearFieldError(field);
             }
         });
 
-        // Password confirmation validation
+        // hesla check
         const password = form.querySelector('input[name="password"]');
         const confirmPassword = form.querySelector('input[name="confirm_password"]');
-        
+
         if (password && confirmPassword && password.value && confirmPassword.value) {
             if (password.value !== confirmPassword.value) {
                 isValid = false;
@@ -113,37 +113,37 @@ const Validation = {
         return { isValid, errors };
     },
 
-    showFieldError: function(field, message) {
-        // Remove existing error
+    showFieldError: function (field, message) {
+        // smaz starej error
         this.clearFieldError(field);
 
-        // Add error class
+        // add error classu
         field.classList.add('is-invalid');
 
-        // Create error message element
+        // elent pro error hlasku
         const errorDiv = document.createElement('div');
         errorDiv.className = 'invalid-feedback';
         errorDiv.id = field.id + 'Error';
         errorDiv.textContent = message;
 
-        // Insert after field
+        // hod to za pole
         field.parentNode.appendChild(errorDiv);
     },
 
-    clearFieldError: function(field) {
+    clearFieldError: function (field) {
         field.classList.remove('is-invalid');
-        
+
         const errorDiv = field.parentNode.querySelector('.invalid-feedback');
         if (errorDiv) {
             errorDiv.remove();
         }
     },
 
-    setupRealTimeValidation: function(form) {
+    setupRealTimeValidation: function (form) {
         const fields = form.querySelectorAll('[data-validate]');
-        
+
         fields.forEach(field => {
-            // Validate on blur
+            // blur check
             field.addEventListener('blur', () => {
                 const errors = this.validateField(field);
                 if (errors.length > 0) {
@@ -154,17 +154,17 @@ const Validation = {
                 }
             });
 
-            // Clear validation on input
+            // smaz pri psani
             field.addEventListener('input', () => {
                 field.classList.remove('is-valid', 'is-invalid');
                 this.clearFieldError(field);
             });
         });
 
-        // Password confirmation real-time validation
+        // hesla v real-time check
         const password = form.querySelector('input[name="password"]');
         const confirmPassword = form.querySelector('input[name="confirm_password"]');
-        
+
         if (password && confirmPassword) {
             const validatePasswordMatch = () => {
                 if (password.value && confirmPassword.value && password.value !== confirmPassword.value) {
@@ -179,26 +179,26 @@ const Validation = {
         }
     },
 
-    initialize: function() {
-        // Auto-initialize forms with data-validate attribute
+    initialize: function () {
+        // auto-init pro data-validate formy
         const forms = document.querySelectorAll('form[data-validate]');
         forms.forEach(form => {
             this.setupRealTimeValidation(form);
-            
+
             form.addEventListener('submit', (e) => {
                 e.preventDefault();
-                
+
                 const result = this.validateForm(form);
-                
+
                 if (result.isValid) {
                     form.submit();
                 } else {
-                    // Scroll to first error
+                    // skrolni na prvni error
                     const firstErrorField = form.querySelector('.is-invalid');
                     if (firstErrorField) {
-                        firstErrorField.scrollIntoView({ 
-                            behavior: 'smooth', 
-                            block: 'center' 
+                        firstErrorField.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'center'
                         });
                         firstErrorField.focus();
                     }
@@ -206,12 +206,12 @@ const Validation = {
             });
         });
 
-        // Character counter for textareas
+        // textarea char counter
         const textareas = document.querySelectorAll('textarea[data-maxlength]');
         textareas.forEach(textarea => {
             const maxLength = parseInt(textarea.dataset.maxlength);
             const counterId = textarea.id + '-counter';
-            
+
             // Create counter
             let counter = document.getElementById(counterId);
             if (!counter) {
@@ -220,11 +220,11 @@ const Validation = {
                 counter.id = counterId;
                 textarea.parentNode.appendChild(counter);
             }
-            
+
             const updateCounter = () => {
                 const length = textarea.value.length;
                 counter.textContent = `${length}/${maxLength}`;
-                
+
                 if (length > maxLength) {
                     counter.classList.add('text-danger');
                     textarea.classList.add('is-invalid');
@@ -233,25 +233,25 @@ const Validation = {
                     textarea.classList.remove('is-invalid');
                 }
             };
-            
+
             textarea.addEventListener('input', updateCounter);
             updateCounter(); // Initial update
         });
 
-        // File upload validation
+        // upload validace
         const fileInputs = document.querySelectorAll('input[type="file"][data-maxsize]');
         fileInputs.forEach(input => {
             input.addEventListener('change', () => {
                 const maxSize = parseInt(input.dataset.maxsize);
                 const files = input.files;
-                
+
                 if (files.length > 0) {
                     const file = files[0];
-                    
+
                     if (file.size > maxSize) {
                         const maxSizeMB = (maxSize / (1024 * 1024)).toFixed(1);
                         const fileSizeMB = (file.size / (1024 * 1024)).toFixed(1);
-                        
+
                         this.showFieldError(input, `Soubor je příliš velký (${fileSizeMB} MB). Maximální velikost je ${maxSizeMB} MB.`);
                         input.value = '';
                     } else {
@@ -263,12 +263,12 @@ const Validation = {
     }
 };
 
-// Initialize when DOM is loaded
+// init po loadu DOMu
 document.addEventListener('DOMContentLoaded', () => {
     Validation.initialize();
 });
 
-// Export for testing
+// export na testy
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = Validation;
 }

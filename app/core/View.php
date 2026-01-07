@@ -15,7 +15,7 @@ class View
             self::initTwig();
         }
 
-        // Přidání globálních proměnných
+        // globaly variables
         $data['currentUser'] = isset($_SESSION['user']) ? $_SESSION['user'] : null;
         $data['isLoggedIn'] = isset($_SESSION['user_id']);
         $data['flashMessages'] = self::getFlashMessages();
@@ -32,7 +32,7 @@ class View
             'auto_reload' => true
         ]);
 
-        // Přidání vlastních funkcí
+        // custom funcs
         self::$twig->addFunction(new TwigFunction('asset', function ($path) {
             return '/assets/' . $path;
         }));
@@ -54,7 +54,8 @@ class View
         }));
 
         self::$twig->addFunction(new TwigFunction('formatDate', function ($date, $format = 'd.m.Y H:i') {
-            if (!$date) return '';
+            if (!$date)
+                return '';
             $dateTime = new \DateTime($date);
             return $dateTime->format($format);
         }));

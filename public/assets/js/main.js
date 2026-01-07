@@ -1,19 +1,19 @@
-// Main JavaScript file for Chores Tracker
+// main js k chore trackeru
 
 document.addEventListener('DOMContentLoaded', function () {
-    // Initialize tooltips
+    // tooltipy init
     const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
     tooltipTriggerList.map(function (tooltipTriggerEl) {
         return new bootstrap.Tooltip(tooltipTriggerEl);
     });
 
-    // Initialize popovers
+    // popovery init
     const popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
     popoverTriggerList.map(function (popoverTriggerEl) {
         return new bootstrap.Popover(popoverTriggerEl);
     });
 
-    // Auto-dismiss alerts after 5 seconds
+    // alerty zmizi po 5s
     const alerts = document.querySelectorAll('.alert:not(.alert-permanent)');
     alerts.forEach(alert => {
         setTimeout(() => {
@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }, 5000);
     });
 
-    // Confirm delete buttons
+    // smazat tlacitka confirm
     const deleteButtons = document.querySelectorAll('.btn-delete-confirm');
     deleteButtons.forEach(button => {
         button.addEventListener('click', function (e) {
@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Logout confirmation
+    // logout confirm
     const logoutLinks = document.querySelectorAll('a[href*="/logout"]');
     logoutLinks.forEach(link => {
         link.addEventListener('click', function (e) {
@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Dynamic form validation
+    // dyn validace
     const forms = document.querySelectorAll('.needs-validation');
     forms.forEach(form => {
         form.addEventListener('submit', function (e) {
@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }, false);
     });
 
-    // Character counter for textareas
+    // pocitadlo charu v textarea
     const textareas = document.querySelectorAll('textarea[data-maxlength]');
     textareas.forEach(textarea => {
         const maxLength = textarea.dataset.maxlength;
@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Filter functionality
+    // fitr funce
     const filterForms = document.querySelectorAll('.filter-form');
     filterForms.forEach(form => {
         const inputs = form.querySelectorAll('input, select');
@@ -111,7 +111,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Status badge colors
+    // barvy badgu u statusu
     const statusBadges = document.querySelectorAll('.status-badge');
     statusBadges.forEach(badge => {
         const status = badge.textContent.trim().toLowerCase();
@@ -125,7 +125,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Scroll to top button
+    // tlacitko nahoru
     const scrollToTopBtn = document.getElementById('scrollToTop');
     if (scrollToTopBtn) {
         window.addEventListener('scroll', function () {
@@ -144,7 +144,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Dark mode toggle (experimental)
+    // dark mode (exp)
     const darkModeToggle = document.getElementById('darkModeToggle');
     if (darkModeToggle) {
         darkModeToggle.addEventListener('click', function () {
@@ -152,13 +152,13 @@ document.addEventListener('DOMContentLoaded', function () {
             localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
         });
 
-        // Load dark mode preference
+        // load dark mode prefky
         if (localStorage.getItem('darkMode') === 'true') {
             document.body.classList.add('dark-mode');
         }
     }
 
-    // Mobile menu auto-close
+    // mobile menu smazat po clicku
     const navLinks = document.querySelectorAll('.navbar-nav .nav-link');
     const navbarToggler = document.querySelector('.navbar-toggler');
     const navbarCollapse = document.querySelector('.navbar-collapse');
@@ -171,7 +171,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Progress bars animation
+    // progress bary animce
     const progressBars = document.querySelectorAll('.progress-bar');
     progressBars.forEach(bar => {
         const width = bar.style.width;
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }, 100);
     });
 
-    // Rating stars interaction
+    // hvezdy ratingu clicky
     const ratingStars = document.querySelectorAll('.rating-star');
     ratingStars.forEach(star => {
         star.addEventListener('click', function () {
@@ -210,7 +210,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 
-// Utility functions
+// utility vecicky
 const Utils = {
     formatDate: function (dateString) {
         const date = new Date(dateString);
@@ -259,7 +259,7 @@ const Utils = {
     }
 };
 
-// Export for module usage
+// export pro moduly
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = Utils;
 }

@@ -13,13 +13,13 @@ class Auth
         );
 
         if ($user && password_verify($password, $user['password_hash'])) {
-            // Aktualizovat hash pokud je starý
+            // rehash kdyz je old
             if (password_needs_rehash($user['password_hash'], PASSWORD_BCRYPT)) {
                 $newHash = password_hash($password, PASSWORD_BCRYPT);
                 $db->update('users', ['password_hash' => $newHash], 'id = :id', ['id' => $user['id']]);
             }
 
-            // Uložení do session
+            // save do sess
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['user'] = [
                 'id' => $user['id'],

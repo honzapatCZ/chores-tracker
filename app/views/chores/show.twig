@@ -33,7 +33,7 @@
 </div>
 
 <div class="row g-4">
-    <!-- Main Content -->
+    <!-- hlavni vnitrek -->
     <div class="col-lg-8">
         {% if not chore.is_active %}
             <div class="alert alert-danger rounded-4 border-0 shadow-sm d-flex align-items-center p-4 mb-4">
@@ -47,7 +47,7 @@
 
         <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
             <div class="card-body p-4 p-md-5">
-                <!-- Header Stats -->
+                <!-- staty v hlave -->
                 <div class="d-flex flex-wrap gap-3 mb-5">
                     <div class="px-4 py-2 bg-primary bg-opacity-10 rounded-pill border border-primary-subtle d-inline-flex align-items-center">
                         <i class="bi bi-tag-fill text-primary me-2"></i>
@@ -113,7 +113,7 @@
                     </div>
                 </div>
 
-                <!-- Activity History -->
+                <!-- historie akce -->
                 <h5 class="fw-bold mb-4 text-body-emphasis">
                     <i class="bi bi-clock-history text-primary me-2"></i> Poslední aktivita
                 </h5>
@@ -162,9 +162,9 @@
         </div>
     </div>
     
-    <!-- Sidebar -->
+    <!-- listva bokem -->
     <div class="col-lg-4">
-        <!-- Actions -->
+        <!-- tlacitka -->
         <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-body">
             <div class="card-body p-4">
                 {% if assigned %}
@@ -203,7 +203,7 @@
             </div>
         </div>
 
-        <!-- Stats Sidebar -->
+        <!-- staty bokem -->
         <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
             <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
                 <h6 class="fw-bold text-uppercase small tracking-wider text-muted mb-0">Statistiky úkolu</h6>

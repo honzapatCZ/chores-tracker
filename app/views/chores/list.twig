@@ -55,7 +55,7 @@
     </div>
 </div>
 
-<!-- Chores Grid -->
+<!-- grid s chorema -->
 {% if chores %}
     <div class="row g-4 mb-5" id="choresList">
         {% for chore in chores %}
@@ -77,7 +77,7 @@
                     {% endif %}
                     
                     <div class="card-body p-4">
-                        <!-- Card Header -->
+                        <!-- hlava karty -->
                         <div class="d-flex justify-content-between align-items-center mb-4">
                             <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-2 fw-bold small">
                                 <i class="bi bi-tag-fill me-1"></i> {{ chore.category|default('Obecné') }}
@@ -88,13 +88,13 @@
                             </div>
                         </div>
                         
-                        <!-- Content -->
+                        <!-- vnitrek -->
                         <h5 class="fw-bold mb-3 text-body-emphasis line-clamp-1" title="{{ chore.title }}">{{ chore.title }}</h5>
                         <p class="text-body-secondary small mb-4 line-clamp-2">
                             {{ chore.description ? chore.description|striptags|slice(0, 100) : 'Tento úkol nemá k dispozici žádný podrobný popis.' }}
                         </p>
                         
-                        <!-- Metadata Row (Progress Info) -->
+                        <!-- info o progresu -->
                         <div class="p-3 bg-body-tertiary rounded-4 border border-light-subtle mb-4">
                             <div class="vstack gap-2">
                                 <div class="d-flex align-items-center small">
@@ -122,7 +122,7 @@
                             </div>
                         </div>
 
-                        <!-- Icons Metadata -->
+                        <!-- ikony a data -->
                         <div class="hstack gap-3 mb-4 text-muted small px-1">
                             <div class="d-flex align-items-center">
                                 <i class="bi bi-clock me-1 text-primary opacity-75"></i> {{ chore.estimated_time }} min
@@ -136,7 +136,7 @@
                             </div>
                         </div>
                         
-                        <!-- Actions -->
+                        <!-- akce -->
                         <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
                             <div class="d-flex align-items-center">
                                 <div class="avatar-container avatar-xs bg-secondary bg-opacity-10 me-2 border border-light-subtle">
@@ -173,7 +173,7 @@
         {% endfor %}
     </div>
     
-    <!-- Pagination -->
+    <!-- strankovani -->
     {% if totalPages > 1 %}
         <nav aria-label="Stránkování úkolů" class="mb-5">
             <ul class="pagination pagination-sm justify-content-center gap-2">

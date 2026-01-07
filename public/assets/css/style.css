@@ -78,12 +78,12 @@ body {
 .card {
     transition: var(--transition);
     border: 1px solid var(--bs-border-color-subtle) !important;
-    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.05) !important;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.1) !important;
 }
 
 [data-bs-theme="light"] .card {
     background-color: #fff;
-    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.04) !important;
+    box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.1) !important;
 }
 
 .card-hover:hover {

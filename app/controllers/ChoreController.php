@@ -153,10 +153,10 @@ class ChoreController extends Controller
 
         $choreModel = new \App\Models\Chore();
 
-        // Find active user assignment
+        // fetch users sess data
         $assignment = $choreModel->getAssignment($choreId, $userId, 'in_progress');
 
-        // If not assigned, try to assign and complete (convenience for the new flow)
+        // neni prirazeno, zkusim priradit a rovnou do hotova
         if (!$assignment) {
             $assignmentId = $choreModel->assign($choreId, $userId);
             $assignment = $choreModel->getAssignmentById($assignmentId);
@@ -170,10 +170,10 @@ class ChoreController extends Controller
 
         $chore = $choreModel->find($choreId);
 
-        // Complete immediately (trust-based)
+        // hotovo hned (duvera)
         $choreModel->complete($assignment['id']);
 
-        // Award Points
+        // body plus
         $userModel = new \App\Models\User();
         $userModel->incrementPoints($userId, $chore['points']);
         $_SESSION['user']['points'] += $chore['points'];
@@ -208,7 +208,7 @@ class ChoreController extends Controller
 
         $data = [
             'title' => $this->sanitize($_POST['title'] ?? ''),
-            'description' => $_POST['description'] ?? '', // WYSIWYG obsah
+            'description' => $_POST['description'] ?? '', // wysiwyg
             'points' => intval($_POST['points'] ?? 10),
             'category' => $this->sanitize($_POST['category'] ?? 'general'),
             'frequency' => $this->sanitize($_POST['frequency'] ?? 'once'),
@@ -216,7 +216,7 @@ class ChoreController extends Controller
             'created_by' => $_SESSION['user_id']
         ];
 
-        // Validace
+        // validace
         if (empty($data['title'])) {
             View::addFlashMessage('danger', 'Název úkolu je povinný.');
             header('Location: /chores/create');
@@ -259,7 +259,7 @@ class ChoreController extends Controller
             exit;
         }
 
-        // Check if already assigned (in progress)
+        // cekuj jestli uz ma
         $existing = $choreModel->getAssignment($choreId, $userId, 'in_progress');
         if ($existing) {
             View::addFlashMessage('warning', 'Tento úkol již máte rozpracovaný.');
@@ -267,8 +267,8 @@ class ChoreController extends Controller
             exit;
         }
 
-        // Assign to self
-        // Status 'in_progress' means it is currently being worked on
+        // prirad sobe
+        // in_progress = dila na tom
         $assignmentId = $choreModel->assign($choreId, $userId);
 
         if ($assignmentId) {
@@ -353,7 +353,7 @@ class ChoreController extends Controller
 
         $choreModel = new \App\Models\Chore();
 
-        // Kontrola, zda úkol existuje
+        // existuje vubec?
         $chore = $choreModel->find($choreId);
         if (!$chore) {
             View::addFlashMessage('danger', 'Úkol nenalezen.');

@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const tableBody = document.querySelector('#leaderboardTable tbody');
     const connectionStatus = document.getElementById('connectionStatus');
 
-    // Connect to SSE stream
+    // sse con
     const evtSource = new EventSource('/sse');
 
     evtSource.onopen = function () {
@@ -23,16 +23,15 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     };
 
-    // Handle leaderboard updates
+    // updty leaderu
     evtSource.addEventListener('leaderboard_update', function (event) {
         const users = JSON.parse(event.data);
         updateTable(users);
     });
 
     function updateTable(users) {
-        // Clear table using a transition requires more complex logic, 
-        // for simplicity we rebuild the body. To keep DOM state we could diff, 
-        // but rebuilding is fine for this scale.
+        // smazat tabulku nako kkt, proste rebuild.
+        // scale je maly tak pohoda.
 
         let html = '';
         users.forEach((user, index) => {
@@ -49,18 +48,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 rankHtml = `<span class="badge bg-light text-dark border rounded-pill" style="width: 25px; height: 25px; line-height: 20px;">${rank}</span>`;
             }
 
-            // Handle profile image path - assume uploads function logic is replicated or path is full
-            /*from
-            
-                                <div class="avatar-container avatar-md bg-primary bg-opacity-10 text-primary me-3 shadow-sm border border-light-subtle">
-                                    {% if user.profile_image %}
-                                        <img src="{{ uploads(user.profile_image) }}" class="object-fit-cover w-100 h-100" alt="{{ user.username }}">
-                                    {% else %}
-                                        <span class="fw-bold">{{ user.username|first|upper }}</span>
-                                    {% endif %}
-                                </div>
-             */
-            // In JS we assume the path needs prefixing if not absolute.
+            // cesta k obrazku
             const profileImg = user.profile_image
                 ? `/uploads/${user.profile_image}`
                 : null;
