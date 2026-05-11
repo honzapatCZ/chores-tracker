@@ -1,6 +1,6 @@
 {
-    "name": "kiv/web-chores-tracker",
-    "description": "Chores Tracker - Semestrální práce KIV/WEB",
+    "name": "kiv/mns-chores-tracker",
+    "description": "Chores Tracker - Semestrální práce KIV/MNS",
     "type": "project",
     "require": {
         "php": ">=8.1",

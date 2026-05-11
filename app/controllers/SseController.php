@@ -35,14 +35,17 @@ class SseController extends Controller
 
             // Poll for leaderboard updates
             $currentLeaderboard = $this->userRepository->getLeaderboard(50);
-            $currentHash = md5(json_encode($currentLeaderboard));
+            $currentLeaderboardArray = array_map(function($user) {
+                return $user->toArray();
+            }, $currentLeaderboard);
+            $currentHash = md5(json_encode($currentLeaderboardArray));
 
             // Check if data changed
             if ($lastHash !== $currentHash) {
                 $lastHash = $currentHash;
 
                 echo "event: leaderboard_update\n";
-                echo "data: " . json_encode($currentLeaderboard) . "\n\n";
+                echo "data: " . json_encode($currentLeaderboardArray) . "\n\n";
                 flush();
             }
 

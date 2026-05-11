@@ -3,45 +3,51 @@ namespace App\Models;
 
 /**
  * Category Model - Represents a chore category entity.
- * DATA ACCESS is handled by CategoryRepository (to be created), NOT this class.
+ * DATA ACCESS is handled by CategoryRepository, NOT this class.
  */
 class Category
 {
-    private $id;
-    private $name;
-    private $color;
-    private $created_at;
+    public ?int $id = null;
+    public string $name = '';
+    public string $color = '#6c757d';
+    public ?string $created_at = null;
 
-    public function __construct($data = [])
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function __construct(array $data = [])
     {
-        $this->id = $data['id'] ?? null;
+        $this->id = isset($data['id']) ? (int) $data['id'] : null;
         $this->name = $data['name'] ?? '';
         $this->color = $data['color'] ?? '#6c757d';
         $this->created_at = $data['created_at'] ?? null;
     }
 
-    // Getters
-    public function getId() { return $this->id; }
-    public function getName() { return $this->name; }
-    public function getColor() { return $this->color; }
-    public function getCreatedAt() { return $this->created_at; }
+    // Getters (for backward compatibility)
+    public function getId(): ?int { return $this->id; }
+    public function getName(): string { return $this->name; }
+    public function getColor(): string { return $this->color; }
+    public function getCreatedAt(): ?string { return $this->created_at; }
 
-    // Setters
-    public function setName($name) { $this->name = $name; }
-    public function setColor($color) { $this->color = $color; }
+    // Setters with type hints
+    public function setName(string $name): void { $this->name = $name; }
+    public function setColor(string $color): void { $this->color = $color; }
 
     // Business Logic
-    public function isValidColor()
+    public function isValidColor(): bool
     {
-        return preg_match('/^#[0-9a-fA-F]{6}$/', $this->color);
+        return (bool) preg_match('/^#[0-9a-fA-F]{6}$/', $this->color);
     }
 
-    public function isValidName()
+    public function isValidName(): bool
     {
         return !empty($this->name) && strlen($this->name) <= 50;
     }
 
-    public function toArray()
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
     {
         return [
             'id' => $this->id,

@@ -21,6 +21,7 @@ $router->add('/chores/create', 'ChoreController', 'create', 'POST');
 $router->add('/chores/{id}', 'ChoreController', 'show', 'GET');
 $router->add('/chores/{id}/take', 'ChoreController', 'take', 'POST'); // prirazeni sobe
 $router->add('/chores/{id}/complete', 'ChoreController', 'complete', 'POST');
+$router->add('/chores/{id}/reject', 'ChoreController', 'reject', 'POST');
 $router->add('/chores/{id}/edit', 'ChoreController', 'editPage', 'GET');
 $router->add('/chores/{id}/edit', 'ChoreController', 'update', 'POST');
 $router->add('/chores/{id}/toggle-active', 'ChoreController', 'toggleActive', 'POST');
@@ -34,7 +35,7 @@ $router->add('/rewards', 'RewardController', 'list', 'GET');
 $router->add('/rewards/create', 'RewardController', 'create', 'GET');
 $router->add('/rewards/create', 'RewardController', 'create', 'POST');
 $router->add('/rewards/{id}', 'RewardController', 'show', 'GET');
-$router->add('/rewards/{id}/claim', 'RewardController', 'claim', 'GET');
+$router->add('/rewards/{id}/claim', 'RewardController', 'claim', 'POST');
 $router->add('/rewards/{id}/edit', 'RewardController', 'edit', 'GET');
 $router->add('/rewards/{id}/edit', 'RewardController', 'edit', 'POST');
 $router->add('/rewards/{id}/delete', 'RewardController', 'delete', 'POST');

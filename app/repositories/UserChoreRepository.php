@@ -2,14 +2,17 @@
 namespace App\Repositories;
 
 use App\Core\Database;
+use App\Models\UserChore;
 
 /**
- * Repozitář pro přiřazené úkoly (user_chores).
- * Zajišťuje veškerý přístup k datům pro přiřazené úkoly.
+ * Repository for user chores (assignments).
+ * Handles all data access for user chore assignments.
+ * 
+ * @implements IRepository<UserChore>
  */
-class UserChoreRepository implements RepositoryInterface
+class UserChoreRepository implements IRepository
 {
-    private $db;
+    private Database $db;
 
     public function __construct()
     {
@@ -17,11 +20,11 @@ class UserChoreRepository implements RepositoryInterface
     }
 
     /**
-     * Najde přiřazený úkol podle ID.
+     * Finds a user chore by ID.
      */
-    public function find($id)
+    public function find(int $id): ?UserChore
     {
-        $result = $this->db->query(
+        $data = $this->db->fetch(
             'SELECT uc.*, c.title, c.description, c.points, cat.name as category_name 
              FROM user_chores uc 
              JOIN chores c ON uc.chore_id = c.id 
@@ -29,48 +32,58 @@ class UserChoreRepository implements RepositoryInterface
              WHERE uc.id = ?',
             [$id]
         );
-        return $result[0] ?? null;
+        return $data ? new UserChore($data) : null;
     }
 
     /**
-     * Najde všechny přiřazené úkoly.
+     * Gets all user chores.
+     *
+     * @param array<string, mixed> $filters
+     * @return array<int, UserChore>
      */
-    public function getAll()
+    public function getAll(array $filters = []): array
     {
-        return $this->db->fetchAll('SELECT * FROM user_chores ORDER BY assigned_at DESC');
+        $results = $this->db->fetchAll('SELECT * FROM user_chores ORDER BY assigned_at DESC');
+        return array_map(function($data) {
+            return new UserChore($data);
+        }, $results);
     }
 
     /**
-     * Vytvoří nový přiřazený úkol.
+     * Creates a new user chore.
      */
-    public function create(array $data)
+    public function create(object $userChore): int
     {
+        $data = $userChore->toArray();
         return $this->db->insert('user_chores', $data);
     }
 
     /**
-     * Aktualizuje přiřazený úkol.
+     * Updates a user chore.
      */
-    public function update($id, array $data)
+    public function update(object $userChore): bool
     {
-        return $this->db->update('user_chores', $data, 'id = :id', ['id' => $id]);
+        $data = $userChore->toArray();
+        return $this->db->update('user_chores', $data, 'id = :id', ['id' => $userChore->id]);
     }
 
     /**
-     * Odstraní přiřazený úkol.
+     * Deletes a user chore.
      */
-    public function delete($id)
+    public function delete(int $id): bool
     {
-        return $this->db->delete('user_chores', 'id = ?', [$id]);
+        return (bool) $this->db->delete('user_chores', 'id = ?', [$id]);
     }
 
     /**
-     * Získá přiřazené úkoly pro uživatele.
+     * Gets user chores for a user.
+     *
+     * @return array<int, UserChore>
      */
-    public function getUserChores($userId, $status = null)
+    public function getUserChores(int $userId, ?string $status = null): array
     {
         if ($status) {
-            $result = $this->db->query(
+            $result = $this->db->fetchAll(
                 'SELECT uc.*, c.title, c.points, cat.name as category_name 
                  FROM user_chores uc 
                  JOIN chores c ON uc.chore_id = c.id 
@@ -80,7 +93,7 @@ class UserChoreRepository implements RepositoryInterface
                 [$userId, $status]
             );
         } else {
-            $result = $this->db->query(
+            $result = $this->db->fetchAll(
                 'SELECT uc.*, c.title, c.points, cat.name as category_name 
                  FROM user_chores uc 
                  JOIN chores c ON uc.chore_id = c.id 
@@ -90,49 +103,52 @@ class UserChoreRepository implements RepositoryInterface
                 [$userId]
             );
         }
-        return $result ?? [];
+        return array_map(function($data) {
+            return new UserChore($data);
+        }, $result);
     }
 
     /**
-     * Přiřadí úkol uživateli.
+     * Assigns a chore to a user.
      */
-    public function assign($userId, $choreId)
+    public function assign(int $userId, int $choreId): int
     {
-        return $this->db->query(
+        $this->db->query(
             'INSERT INTO user_chores (user_id, chore_id, status) VALUES (?, ?, ?)',
             [$userId, $choreId, 'in_progress']
         );
+        return (int) $this->db->getConnection()->lastInsertId();
     }
 
     /**
-     * Dokončí přiřazený úkol.
+     * Completes a user chore.
      */
-    public function complete($userChoreId)
+    public function complete(int $userChoreId): bool
     {
         $data = [
             'status' => 'completed',
             'completed_at' => date('Y-m-d H:i:s')
         ];
-        return $this->db->update('user_chores', $data, 'id = :id', ['id' => $userChoreId]);
+        return (bool) $this->db->update('user_chores', $data, 'id = :id', ['id' => $userChoreId]);
     }
 
     /**
-     * Odmítne přiřazený úkol.
+     * Rejects a user chore.
      */
-    public function reject($userChoreId)
+    public function reject(int $userChoreId): bool
     {
         $data = [
             'status' => 'rejected'
         ];
-        return $this->db->update('user_chores', $data, 'id = :id', ['id' => $userChoreId]);
+        return (bool) $this->db->update('user_chores', $data, 'id = :id', ['id' => $userChoreId]);
     }
 
     /**
-     * Zjistí, zda má uživatel přiřazen daný úkol.
+     * Checks if a user has a chore assigned.
      */
-    public function hasChore($userId, $choreId)
+    public function hasChore(int $userId, int $choreId): bool
     {
-        $result = $this->db->query(
+        $result = $this->db->fetch(
             'SELECT id FROM user_chores WHERE user_id = ? AND chore_id = ? AND status = ?',
             [$userId, $choreId, 'in_progress']
         );
@@ -140,11 +156,13 @@ class UserChoreRepository implements RepositoryInterface
     }
 
     /**
-     * Získá počet úkolů v každém stavu pro uživatele.
+     * Gets count of chores by status for a user.
+     *
+     * @return array<string, int>
      */
-    public function countByStatus($userId)
+    public function countByStatus(int $userId): array
     {
-        $result = $this->db->query(
+        $result = $this->db->fetchAll(
             'SELECT status, COUNT(*) as count FROM user_chores WHERE user_id = ? GROUP BY status',
             [$userId]
         );
@@ -156,18 +174,18 @@ class UserChoreRepository implements RepositoryInterface
         ];
         
         foreach ($result ?? [] as $row) {
-            $counts[$row['status']] = $row['count'];
+            $counts[$row['status']] = (int) $row['count'];
         }
         
         return $counts;
     }
 
     /**
-     * Zjistí počet přiřazených úkolů.
+     * Counts user chores.
      */
-    public function count()
+    public function count(): int
     {
-        $result = $this->db->query('SELECT COUNT(*) as count FROM user_chores');
-        return $result[0]['count'] ?? 0;
+        $result = $this->db->fetch('SELECT COUNT(*) as count FROM user_chores');
+        return (int) ($result['count'] ?? 0);
     }
 }

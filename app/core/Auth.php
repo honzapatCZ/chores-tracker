@@ -19,22 +19,23 @@ class Auth
     {
         $user = self::getUserRepository()->findByEmail($email);
 
-        if ($user && $user['is_active'] && password_verify($password, $user['password_hash'])) {
+        if ($user && $user->isActive() && password_verify($password, $user->password_hash)) {
             // rehash kdyz je old
-            if (password_needs_rehash($user['password_hash'], PASSWORD_BCRYPT)) {
+            if (password_needs_rehash($user->password_hash, PASSWORD_BCRYPT)) {
                 $newHash = password_hash($password, PASSWORD_BCRYPT);
-                self::getUserRepository()->update($user['id'], ['password_hash' => $newHash]);
+                $user->setPasswordHash($newHash);
+                self::getUserRepository()->update($user);
             }
 
             // save do sess
-            $_SESSION['user_id'] = $user['id'];
+            $_SESSION['user_id'] = $user->id;
             $_SESSION['user'] = [
-                'id' => $user['id'],
-                'email' => $user['email'],
-                'username' => $user['username'],
-                'role' => $user['role'],
-                'points' => $user['points'],
-                'profile_image' => $user['profile_image']
+                'id' => $user->id,
+                'email' => $user->email,
+                'username' => $user->username,
+                'role' => $user->role,
+                'points' => $user->points,
+                'profile_image' => $user->profile_image
             ];
 
             return true;

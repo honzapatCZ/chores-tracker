@@ -5,12 +5,14 @@ use App\Core\Database;
 use App\Models\Chore;
 
 /**
- * Repozitář pro úkoly.
- * Zajišťuje veškerý přístup k datům pro úkoly.
+ * Repository for chores.
+ * Handles all data access for chores.
+ * 
+ * @implements IRepository<Chore>
  */
-class ChoreRepository implements RepositoryInterface
+class ChoreRepository implements IRepository
 {
-    private $db;
+    private Database $db;
 
     public function __construct()
     {
@@ -18,23 +20,27 @@ class ChoreRepository implements RepositoryInterface
     }
 
     /**
-     * Najde úkol podle ID.
+     * Finds a chore by ID.
      */
-    public function find($id)
+    public function find(int $id): ?Chore
     {
-        return $this->db->fetch("
+        $data = $this->db->fetch("
             SELECT c.*, u.username as created_by_name, cat.name as category_name, cat.color as category_color
             FROM chores c
             LEFT JOIN users u ON c.created_by = u.id
             LEFT JOIN categories cat ON c.category_id = cat.id
             WHERE c.id = ?
         ", [$id]);
+        return $data ? new Chore($data) : null;
     }
 
     /**
-     * Najde všechny úkoly s filtry.
+     * Gets all chores with optional filters.
+     *
+     * @param array<string, mixed> $filters Optional filters
+     * @return array<int, Chore> Array of chores
      */
-    public function getAll($filters = [])
+    public function getAll(array $filters = []): array
     {
         $query = "SELECT c.*, u.username as created_by_name, cat.name as category_name, cat.color as category_color,
                   (SELECT MAX(completed_at) FROM user_chores WHERE chore_id = c.id AND status = 'completed') as last_completed_at,
@@ -71,46 +77,53 @@ class ChoreRepository implements RepositoryInterface
             }
         }
 
-        return $this->db->fetchAll($query, $params);
+        $results = $this->db->fetchAll($query, $params);
+        return array_map(function($data) {
+            return new Chore($data);
+        }, $results);
     }
 
     /**
-     * Vytvoří nový úkol.
+     * Creates a new chore.
      */
-    public function create(array $data)
+    public function create(object $chore): int
     {
+        $data = $chore->toArray();
         return $this->db->insert('chores', $data);
     }
 
     /**
-     * Aktualizuje úkol.
+     * Updates a chore.
      */
-    public function update($id, array $data)
+    public function update(object $chore): bool
     {
-        return $this->db->update('chores', $data, 'id = :id', ['id' => $id]);
+        $data = $chore->toArray();
+        return $this->db->update('chores', $data, 'id = :id', ['id' => $chore->id]);
     }
 
     /**
-     * Odstraní úkol.
+     * Deletes a chore.
      */
-    public function delete($id)
+    public function delete(int $id): bool
     {
-        return $this->db->delete('chores', 'id = ?', [$id]);
+        return (bool) $this->db->delete('chores', 'id = ?', [$id]);
     }
 
     /**
-     * Zjistí počet úkolů.
+     * Counts active chores.
      */
-    public function count()
+    public function count(): int
     {
-        $result = $this->db->query('SELECT COUNT(*) as count FROM chores WHERE is_active = 1');
-        return $result[0]['count'] ?? 0;
+        $result = $this->db->fetch('SELECT COUNT(*) as count FROM chores WHERE is_active = 1');
+        return (int) ($result['count'] ?? 0);
     }
 
     /**
-     * Získá úkoly podle kategorie.
+     * Gets chores by category.
+     *
+     * @return array<int, Chore>
      */
-    public function getByCategory($categoryId, $includeInactive = false)
+    public function getByCategory(int $categoryId, bool $includeInactive = false): array
     {
         return $this->getAll([
             'category_id' => $categoryId,
@@ -119,9 +132,11 @@ class ChoreRepository implements RepositoryInterface
     }
 
     /**
-     * Získá uživatelské úkoly.
+     * Gets user chores.
+     *
+     * @return array<int, \App\Models\UserChore>
      */
-    public function getUserChores($userId, $status = null)
+    public function getUserChores(int $userId, ?string $status = null): array
     {
         $query = "SELECT uc.*, c.id as chore_id, c.title, c.description, c.points, cat.name as category_name
                   FROM user_chores uc
@@ -138,19 +153,25 @@ class ChoreRepository implements RepositoryInterface
 
         $query .= " ORDER BY uc.assigned_at DESC";
 
-        return $this->db->fetchAll($query, $params);
+        $results = $this->db->fetchAll($query, $params);
+        return array_map(function($data) {
+            return new \App\Models\UserChore($data);
+        }, $results);
     }
 
     /**
-     * Získá statistiky úkolů.
+     * Gets chore statistics.
+     *
+     * @param array<string, mixed> $filters
+     * @return array<string, mixed>|null
      */
-    public function getStatistics($filters = [])
+    public function getStatistics(array $filters = []): ?array
     {
         $query = "SELECT 
                 COUNT(*) as total_chores,
                 SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as available_chores,
                 AVG(points) as avg_points,
-                COUNT(DISTINCT category) as total_categories
+                COUNT(DISTINCT category_id) as total_categories
             FROM chores
             WHERE 1=1";
 
@@ -162,28 +183,34 @@ class ChoreRepository implements RepositoryInterface
     }
 
     /**
-     * Hledá úkoly podle textu.
+     * Searches chores by text.
+     *
+     * @return array<int, Chore>
      */
-    public function search($query)
+    public function search(string $query): array
     {
         $query = trim($query);
         if (strlen($query) < 2) {
             return [];
         }
         $q = '%' . $query . '%';
-        $result = $this->db->query(
-            'SELECT c.*, cat.name as category_name FROM chores c 
-             LEFT JOIN categories cat ON c.category_id = cat.id 
+        $results = $this->db->fetchAll(
+            'SELECT c.*, u.username as created_by_name, cat.name as category_name, cat.color as category_color
+             FROM chores c 
+             LEFT JOIN users u ON c.created_by = u.id
+             LEFT JOIN categories cat ON c.category_id = cat.id
              WHERE (c.title LIKE ? OR c.description LIKE ?) AND c.is_active = 1',
             [$q, $q]
         );
-        return $result ?? [];
+        return array_map(function($data) {
+            return new Chore($data);
+        }, $results);
     }
 
     /**
-     * Získá přiřazení úkolu pro uživatele.
+     * Gets assignment for a chore and user.
      */
-    public function getAssignment($choreId, $userId, $status = null)
+    public function getAssignment(int $choreId, int $userId, ?string $status = null): ?array
     {
         $query = "SELECT * FROM user_chores WHERE chore_id = ? AND user_id = ?";
         $params = [$choreId, $userId];
@@ -199,9 +226,9 @@ class ChoreRepository implements RepositoryInterface
     }
 
     /**
-     * Získá přiřazení podle ID.
+     * Gets assignment by ID.
      */
-    public function getAssignmentById($assignmentId)
+    public function getAssignmentById(int $assignmentId): ?array
     {
         return $this->db->fetch("
             SELECT uc.*, c.title, c.description, c.points, u.username
@@ -213,9 +240,11 @@ class ChoreRepository implements RepositoryInterface
     }
 
     /**
-     * Získá dokončená přiřazení úkolu.
+     * Gets completed assignments for a chore.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    public function getCompletedAssignments($choreId)
+    public function getCompletedAssignments(int $choreId): array
     {
         return $this->db->fetchAll("
             SELECT uc.*, u.username, u.profile_image
@@ -228,9 +257,11 @@ class ChoreRepository implements RepositoryInterface
     }
 
     /**
-     * Získá aktivitu úkolu.
+     * Gets chore activity.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    public function getChoreActivity($choreId)
+    public function getChoreActivity(int $choreId): array
     {
         return $this->db->fetchAll("
             SELECT uc.*, u.username, u.profile_image
@@ -242,9 +273,11 @@ class ChoreRepository implements RepositoryInterface
     }
 
     /**
-     * Získá populární úkoly.
+     * Gets popular chores.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    public function getPopularChores($limit = 5)
+    public function getPopularChores(int $limit = 5): array
     {
         return $this->db->fetchAll("
             SELECT c.title, COUNT(uc.id) as assignment_count
@@ -257,9 +290,11 @@ class ChoreRepository implements RepositoryInterface
     }
 
     /**
-     * Získá statistiky úkolů podle kategorie.
+     * Gets chore statistics by category.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    public function getChoreStatsByCategory()
+    public function getChoreStatsByCategory(): array
     {
         return $this->db->fetchAll("
             SELECT 
@@ -274,9 +309,12 @@ class ChoreRepository implements RepositoryInterface
     }
 
     /**
-     * Získá aktivní přiřazení pro uživatele.
+     * Gets active assignments for a user.
+     *
+     * @param array<int> $choreIds
+     * @return array<int, array<string, mixed>>
      */
-    public function getActiveAssignmentsForUser($userId, $choreIds)
+    public function getActiveAssignmentsForUser(int $userId, array $choreIds): array
     {
         if (empty($choreIds)) {
             return [];
@@ -293,16 +331,15 @@ class ChoreRepository implements RepositoryInterface
     }
 
     /**
-     * Získá statistiky úkolu.
+     * Gets chore statistics.
      */
-    public function getStats($choreId)
+    public function getStats(int $choreId): ?array
     {
         return $this->db->fetch("
             SELECT 
                 COUNT(*) as total_assignments,
                 SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed_count,
-                SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress_count,
-                AVG(CASE WHEN status = 'completed' THEN rating ELSE NULL END) as average_rating
+                SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress_count
             FROM user_chores
             WHERE chore_id = ?
         ", [$choreId]);

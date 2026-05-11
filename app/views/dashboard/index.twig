@@ -86,7 +86,7 @@
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div class="hstack gap-2">
                                         <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle">{{ chore.points }} bodů</span>
-                                        <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle">{{ chore.category|default('Obecné') }}</span>
+                                        <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle">{{ chore.category_name|default('Obecné') }}</span>
                                     </div>
                                     <a href="{{ url('/chores/' ~ chore.chore_id) }}" class="btn btn-sm btn-primary rounded-pill px-3">
                                         Detail

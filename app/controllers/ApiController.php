@@ -34,10 +34,13 @@ class ApiController extends Controller
         }
 
         $chores = $this->choreRepository->getAll($filters);
+        $choresArray = array_map(function($chore) {
+            return $chore->toArray();
+        }, $chores);
 
         $this->jsonResponse([
             'success' => true,
-            'data' => $chores,
+            'data' => $choresArray,
             'meta' => [
                 'total' => count($chores),
                 'limit' => $limit,
@@ -52,7 +55,7 @@ class ApiController extends Controller
 
         $chore = $this->choreRepository->find($choreId);
 
-        if ($chore && !$chore['is_active']) {
+        if ($chore && !$chore->is_active) {
             $chore = false;
         }
 
@@ -66,13 +69,16 @@ class ApiController extends Controller
 
         $this->jsonResponse([
             'success' => true,
-            'data' => $chore
+            'data' => $chore->toArray()
         ]);
     }
 
     public function getPublicStats()
     {
         $leaderboard = $this->userRepository->getLeaderboard(10);
+        $leaderboardArray = array_map(function($user) {
+            return $user->toArray();
+        }, $leaderboard);
 
         // You could also add more aggregate stats here if needed,
         // but leaderboard is the main "public" stat requested.
@@ -80,7 +86,7 @@ class ApiController extends Controller
         $this->jsonResponse([
             'success' => true,
             'data' => [
-                'leaderboard' => $leaderboard
+                'leaderboard' => $leaderboardArray
             ]
         ]);
     }

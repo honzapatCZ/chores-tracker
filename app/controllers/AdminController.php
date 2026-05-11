@@ -3,6 +3,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\View;
+use App\Models\User;
 use App\Repositories\UserRepository;
 
 class AdminController extends Controller
@@ -40,7 +41,7 @@ class AdminController extends Controller
         // Apply search filter manually
         if ($search) {
             $allUsers = array_filter($allUsers, function ($u) use ($search) {
-                return stripos($u['username'], $search) !== false || stripos($u['email'], $search) !== false;
+                return stripos($u->username, $search) !== false || stripos($u->email, $search) !== false;
             });
         }
 
@@ -55,9 +56,9 @@ class AdminController extends Controller
         $activeCount = 0;
         $totalPoints = 0;
         foreach ($allUsers as $u) {
-            if ($u['is_active'])
+            if ($u->is_active)
                 $activeCount++;
-            $totalPoints += $u['points'];
+            $totalPoints += $u->points;
         }
 
         View::render('admin/users', [
@@ -120,7 +121,7 @@ class AdminController extends Controller
         // Kontrola duplicit (kromě aktuálního uživatele)
         // Check email
         $existingEmail = $this->userRepository->findByEmail($data['email']);
-        if ($existingEmail && $existingEmail['id'] != $userId) {
+        if ($existingEmail && $existingEmail->id != $userId) {
             View::addFlashMessage('danger', 'Uživatel s tímto emailem již existuje.');
             header('Location: /admin/users/' . $userId . '/edit');
             exit;
@@ -128,7 +129,7 @@ class AdminController extends Controller
 
         // Check username
         $existingUsername = $this->userRepository->findByUsername($data['username']);
-        if ($existingUsername && $existingUsername['id'] != $userId) {
+        if ($existingUsername && $existingUsername->id != $userId) {
             View::addFlashMessage('danger', 'Uživatel s tímto uživatelským jménem již existuje.');
             header('Location: /admin/users/' . $userId . '/edit');
             exit;
@@ -139,7 +140,15 @@ class AdminController extends Controller
             $data['password_hash'] = password_hash($_POST['password'], PASSWORD_BCRYPT);
         }
 
-        $this->userRepository->update($userId, $data);
+        // Apply changes to user model
+        $user = $this->userRepository->find($userId);
+        foreach ($data as $key => $value) {
+            $setter = 'set' . str_replace('_', '', ucwords($key, '_'));
+            if (method_exists($user, $setter)) {
+                $user->$setter($value);
+            }
+        }
+        $this->userRepository->update($user);
 
         View::addFlashMessage('success', 'Uživatel byl úspěšně aktualizován.');
         header('Location: /admin/users');
@@ -177,7 +186,8 @@ class AdminController extends Controller
             exit;
         }
 
-        $this->userRepository->create($data);
+        $user = new User($data);
+        $this->userRepository->create($user);
         View::addFlashMessage('success', 'Uživatel byl úspěšně vytvořen.');
         header('Location: /admin/users');
         exit;
@@ -197,28 +207,14 @@ class AdminController extends Controller
         $userId = $params['id'];
         $isActive = $_POST['is_active'] === 'true' ? 1 : 0;
 
-        $this->userRepository->update($userId, ['is_active' => $isActive]);
+        $user = $this->userRepository->find($userId);
+        $user->setActive($isActive);
+        $this->userRepository->update($user);
 
         echo json_encode(['success' => true]);
         exit;
     }
 
-    public function resetPassword($params)
-    {
-        $this->requireRole('admin');
-
-        header('Content-Type: application/json');
-
-        if (!$this->validateCsrfToken()) {
-            echo json_encode(['success' => false, 'error' => 'Neplatný CSRF token.']);
-            exit;
-        }
-
-        // In a real app, this would send an email with a reset token
-        // For now, we'll just return success to satisfy the UI
-        echo json_encode(['success' => true]);
-        exit;
-    }
 
     public function deleteUser($params)
     {

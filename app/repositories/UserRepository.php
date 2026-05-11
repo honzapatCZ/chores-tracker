@@ -5,12 +5,14 @@ use App\Core\Database;
 use App\Models\User;
 
 /**
- * Repozitář pro uživatele.
- * Zajišťuje veškerý přístup k datům pro uživatele.
+ * Repository for users.
+ * Handles all data access for users.
+ * 
+ * @implements IRepository<User>
  */
-class UserRepository implements RepositoryInterface
+class UserRepository implements IRepository
 {
-    private $db;
+    private Database $db;
 
     public function __construct()
     {
@@ -18,17 +20,21 @@ class UserRepository implements RepositoryInterface
     }
 
     /**
-     * Najde uživatele podle ID.
+     * Finds a user by ID.
      */
-    public function find($id)
+    public function find(int $id): ?User
     {
-        return $this->db->fetch("SELECT * FROM users WHERE id = ?", [$id]);
+        $data = $this->db->fetch("SELECT * FROM users WHERE id = ?", [$id]);
+        return $data ? new User($data) : null;
     }
 
     /**
-     * Najde všechny uživatele s filtry.
+     * Gets all users with optional filters.
+     *
+     * @param array<string, mixed> $filters
+     * @return array<int, User>
      */
-    public function getAll($filters = [])
+    public function getAll(array $filters = []): array
     {
         $query = "SELECT * FROM users WHERE 1=1";
         $params = [];
@@ -45,72 +51,80 @@ class UserRepository implements RepositoryInterface
 
         $query .= " ORDER BY created_at DESC";
 
-        return $this->db->fetchAll($query, $params);
+        $results = $this->db->fetchAll($query, $params);
+        return array_map(function($data) { return new User($data); }, $results);
     }
 
     /**
-     * Vytvoří nového uživatele.
+     * Creates a new user.
      */
-    public function create(array $data)
+    public function create(object $user): int
     {
+        $data = $user->toArray();
         return $this->db->insert('users', $data);
     }
 
     /**
-     * Aktualizuje uživatele.
+     * Updates a user.
      */
-    public function update($id, array $data)
+    public function update(object $user): bool
     {
-        return $this->db->update('users', $data, 'id = :id', ['id' => $id]);
+        $data = $user->toArray();
+        return $this->db->update('users', $data, 'id = :id', ['id' => $user->id]);
     }
 
     /**
-     * Odstraní uživatele.
+     * Deletes a user.
      */
-    public function delete($id)
+    public function delete(int $id): bool
     {
-        return $this->db->delete('users', 'id = ?', [$id]);
+        return (bool) $this->db->delete('users', 'id = ?', [$id]);
     }
 
     /**
-     * Zjistí počet uživatelů.
+     * Counts users.
      */
-    public function count()
+    public function count(): int
     {
-        $result = $this->db->query('SELECT COUNT(*) as count FROM users');
-        return $result[0]['count'] ?? 0;
+        $result = $this->db->fetch('SELECT COUNT(*) as count FROM users');
+        return (int) ($result['count'] ?? 0);
     }
 
     /**
-     * Najde uživatele podle emailu.
+     * Finds a user by email.
      */
-    public function findByEmail($email)
+    public function findByEmail(string $email): ?User
     {
-        return $this->db->fetch("SELECT * FROM users WHERE email = ?", [$email]);
+        $data = $this->db->fetch("SELECT * FROM users WHERE email = ?", [$email]);
+        return $data ? new User($data) : null;
     }
 
     /**
-     * Najde uživatele podle jména.
+     * Finds a user by username.
      */
-    public function findByUsername($username)
+    public function findByUsername(string $username): ?User
     {
-        return $this->db->fetch("SELECT * FROM users WHERE username = ?", [$username]);
+        $data = $this->db->fetch("SELECT * FROM users WHERE username = ?", [$username]);
+        return $data ? new User($data) : null;
     }
 
     /**
-     * Získá uživatele s nejvíce body.
+     * Gets leaderboard users.
+     *
+     * @return array<int, User>
      */
-    public function getLeaderboard($limit = 10)
+    public function getLeaderboard(int $limit = 10): array
     {
-        return $this->db->fetchAll(
+        $results = $this->db->fetchAll(
             "SELECT id, username, points, profile_image FROM users WHERE is_active = 1 ORDER BY points DESC LIMIT " . intval($limit)
         );
+        return array_map(function($data) { return new User($data); }, $results);
     }
 
     /**
-     * Získá statistiky profilu.
+     * Gets profile statistics.
      */
-    public function getProfileStats($userId)
+    public function getProfileStats(int $userId): ?array
     {
         return $this->db->fetch("
             SELECT 
@@ -124,12 +138,14 @@ class UserRepository implements RepositoryInterface
     }
 
     /**
-     * Získá nedávné úspěchy.
+     * Gets recent achievements.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    public function getRecentAchievements($userId, $limit = 5)
+    public function getRecentAchievements(int $userId, int $limit = 5): array
     {
         return $this->db->fetchAll("
-            SELECT c.title, uc.completed_at, uc.rating
+            SELECT c.title, uc.completed_at
             FROM user_chores uc
             JOIN chores c ON uc.chore_id = c.id
             WHERE uc.user_id = ? AND uc.status = 'completed'
@@ -140,9 +156,11 @@ class UserRepository implements RepositoryInterface
     }
 
     /**
-     * Získá oblíbené kategorie.
+     * Gets favorite categories.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    public function getFavoriteCategories($userId, $limit = 5)
+    public function getFavoriteCategories(int $userId, int $limit = 5): array
     {
         return $this->db->fetchAll("
             SELECT cat.name, COUNT(uc.id) as chore_count
@@ -158,11 +176,11 @@ class UserRepository implements RepositoryInterface
     }
 
     /**
-     * Přidá body uživateli.
+     * Increments user points.
      */
-    public function incrementPoints($userId, $amount)
+    public function incrementPoints(int $userId, int $amount): bool
     {
-        return $this->db->query(
+        return (bool) $this->db->query(
             "UPDATE users SET points = points + ? WHERE id = ?",
             [$amount, $userId]
         );

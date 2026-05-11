@@ -3,7 +3,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\View;
-use App\Core\Auth;
+use App\Models\Reward;
 use App\Repositories\RewardRepository;
 use App\Repositories\UserRepository;
 
@@ -17,17 +17,9 @@ class RewardController extends Controller
 
     public function __construct()
     {
+        parent::__construct();
         $this->rewardRepository = new RewardRepository();
         $this->userRepository = new UserRepository();
-    }
-
-    /**
-     * Redirects to a given URL.
-     */
-    protected function redirect($url)
-    {
-        header('Location: ' . $url);
-        exit;
     }
 
     /**
@@ -48,18 +40,21 @@ class RewardController extends Controller
     /**
      * Zobrazí detail odměny.
      */
-    public function show($id)
+    public function show($params)
     {
         $this->requireAuth();
 
-        $reward = $this->rewardRepository->find($id);
+        $rewardId = $params['id'];
+        $reward = $this->rewardRepository->find($rewardId);
 
         if (!$reward) {
-            $this->redirect('/rewards');
+            View::addFlashMessage('danger', 'Odměna nenalezena.');
+            header('Location: /rewards');
+            exit;
         }
 
         View::render('rewards/show', [
-            'title' => $reward['title'],
+            'title' => $reward->title,
             'reward' => $reward
         ]);
     }
@@ -67,44 +62,56 @@ class RewardController extends Controller
     /**
      * Umožní uživateli si koupit odměnu.
      */
-    public function claim($id)
+    public function claim($params)
     {
         $this->requireAuth();
 
-        $userId = $_SESSION['user_id'];
-        $reward = $this->rewardRepository->find($id);
+        if (!$this->validateCsrfToken()) {
+            View::addFlashMessage('danger', 'Neplatný CSRF token.');
+            header('Location: /rewards');
+            exit;
+        }
 
-        if (!$reward || !$reward['is_active']) {
-            $_SESSION['error'] = 'Odměna není dostupná.';
-            $this->redirect('/rewards');
+        $userId = $_SESSION['user_id'];
+        $rewardId = $params['id'];
+        $reward = $this->rewardRepository->find($rewardId);
+
+        if (!$reward || !$reward->isActive()) {
+            View::addFlashMessage('danger', 'Odměna není dostupná.');
+            header('Location: /rewards');
+            exit;
         }
 
         // Zkontrolujeme body
         $user = $this->userRepository->find($userId);
 
-        if ($user['points'] < $reward['cost_points']) {
-            $_SESSION['error'] = 'Nemáte dostatek bodů na tuto odměnu.';
-            $this->redirect('/rewards');
+        if ($user->points < $reward->cost_points) {
+            View::addFlashMessage('danger', 'Nemáte dostatek bodů na tuto odměnu.');
+            header('Location: /rewards');
+            exit;
         }
 
-        // Proveďeme transakci - odečteme body a zaznamenáme odměnu
+        // Proveďeme transakci - odečteme body
         $this->db->beginTransaction();
         
         try {
             // Odečteme body
-            $this->userRepository->update($userId, ['points' => $user['points'] - $reward['cost_points']]);
+            $newPoints = $user->points - $reward->cost_points;
+            $user->setPoints($newPoints);
+            $this->userRepository->update($user);
             
-            // Zaznamenáme odměnu jako "použitou" (můžeme přidat tabulku reward_claims)
-            // Prozatím jen přidáme do session nebo log
-            $_SESSION['success'] = 'Úspěšně jste si koupili odměnu: ' . $reward['title'];
+            // Update session user points
+            $_SESSION['user']['points'] = $newPoints;
             
             $this->db->commit();
+            View::addFlashMessage('success', 'Úspěšně jste si koupili odměnu: ' . $reward->title);
         } catch (\Exception $e) {
             $this->db->rollback();
-            $_SESSION['error'] = 'Nastala chyba při uplatňování odměny.';
+            View::addFlashMessage('danger', 'Nastala chyba při uplatňování odměny: ' . $e->getMessage());
         }
 
-        $this->redirect('/rewards');
+        header('Location: /rewards');
+        exit;
     }
 
     /**
@@ -115,17 +122,38 @@ class RewardController extends Controller
         $this->requireRole('manager');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!$this->validateCsrfToken()) {
+                View::addFlashMessage('danger', 'Neplatný CSRF token.');
+                header('Location: /rewards/create');
+                exit;
+            }
+
             $data = [
-                'title' => $this->sanitize($_POST['title']),
-                'description' => $this->sanitize($_POST['description']),
-                'cost_points' => (int)$_POST['cost_points'],
+                'title' => $this->sanitize($_POST['title'] ?? ''),
+                'description' => $this->sanitize($_POST['description'] ?? ''),
+                'cost_points' => intval($_POST['cost_points'] ?? 0),
                 'created_by' => $_SESSION['user_id']
             ];
 
-            $this->rewardRepository->create($data);
+            // validace
+            if (empty($data['title'])) {
+                View::addFlashMessage('danger', 'Název odměny je povinný.');
+                header('Location: /rewards/create');
+                exit;
+            }
 
-            $_SESSION['success'] = 'Odměna byla vytvořena.';
-            $this->redirect('/rewards');
+            if ($data['cost_points'] <= 0) {
+                View::addFlashMessage('danger', 'Cena odměny musí být větší než 0.');
+                header('Location: /rewards/create');
+                exit;
+            }
+
+            $reward = new Reward($data);
+            $this->rewardRepository->create($reward);
+
+            View::addFlashMessage('success', 'Odměna byla vytvořena.');
+            header('Location: /rewards');
+            exit;
         }
 
         View::render('rewards/create', [
@@ -136,27 +164,53 @@ class RewardController extends Controller
     /**
      * Zobrazí formulář pro úpravu odměny (admin/manager).
      */
-    public function edit($id)
+    public function edit($params)
     {
         $this->requireRole('manager');
 
-        $reward = $this->rewardRepository->find($id);
+        $rewardId = $params['id'];
+        $reward = $this->rewardRepository->find($rewardId);
 
         if (!$reward) {
-            $this->redirect('/rewards');
+            View::addFlashMessage('danger', 'Odměna nenalezena.');
+            header('Location: /rewards');
+            exit;
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!$this->validateCsrfToken()) {
+                View::addFlashMessage('danger', 'Neplatný CSRF token.');
+                header('Location: /rewards/' . $rewardId . '/edit');
+                exit;
+            }
+
             $data = [
-                'title' => $this->sanitize($_POST['title']),
-                'description' => $this->sanitize($_POST['description']),
-                'cost_points' => (int)$_POST['cost_points']
+                'title' => $this->sanitize($_POST['title'] ?? ''),
+                'description' => $this->sanitize($_POST['description'] ?? ''),
+                'cost_points' => intval($_POST['cost_points'] ?? 0)
             ];
 
-            $this->rewardRepository->update($id, $data);
+            // validace
+            if (empty($data['title'])) {
+                View::addFlashMessage('danger', 'Název odměny je povinný.');
+                header('Location: /rewards/' . $rewardId . '/edit');
+                exit;
+            }
 
-            $_SESSION['success'] = 'Odměna byla aktualizována.';
-            $this->redirect('/rewards');
+            if ($data['cost_points'] <= 0) {
+                View::addFlashMessage('danger', 'Cena odměny musí být větší než 0.');
+                header('Location: /rewards/' . $rewardId . '/edit');
+                exit;
+            }
+
+            $reward->setTitle($data['title']);
+            $reward->setDescription($data['description']);
+            $reward->setCostPoints($data['cost_points']);
+            $this->rewardRepository->update($reward);
+
+            View::addFlashMessage('success', 'Odměna byla aktualizována.');
+            header('Location: /rewards');
+            exit;
         }
 
         View::render('rewards/edit', [
@@ -168,13 +222,21 @@ class RewardController extends Controller
     /**
      * Smaže/deaktivuje odměnu (admin/manager).
      */
-    public function delete($id)
+    public function delete($params)
     {
         $this->requireRole('manager');
 
-        $this->rewardRepository->deactivate($id);
+        if (!$this->validateCsrfToken()) {
+            View::addFlashMessage('danger', 'Neplatný CSRF token.');
+            header('Location: /rewards');
+            exit;
+        }
 
-        $_SESSION['success'] = 'Odměna byla deaktivována.';
-        $this->redirect('/rewards');
+        $rewardId = $params['id'];
+        $this->rewardRepository->deactivate($rewardId);
+
+        View::addFlashMessage('success', 'Odměna byla deaktivována.');
+        header('Location: /rewards');
+        exit;
     }
 }

@@ -33,7 +33,7 @@ class DashboardController extends Controller
         // Počítání úkolů podle statusu
         $choreStats = $this->userChoreRepository->countByStatus($userId);
         $stats = [
-            'total_points' => $currentUser['points'],
+            'total_points' => $currentUser->points,
             'in_progress_count' => $choreStats['in_progress'],
             'completed_count' => $choreStats['completed'],
             'rejected_count' => $choreStats['rejected']

@@ -1,0 +1,65 @@
+{% extends "layouts/base.twig" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-pencil-square text-primary"></i> Upravit odměnu</h1>
+            <a href="/rewards/{{ reward.id }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Zpět na detail
+            </a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form action="/rewards/{{ reward.id }}/edit" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Název odměny</label>
+                        <input type="text" class="form-control" id="title" name="title" value="{{ reward.title }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Popis</label>
+                        <textarea class="form-control rounded-3 border-light-subtle" id="description" name="description" rows="4">{{ reward.description }}</textarea>
+                        <div class="form-text">Popište, co získá uživatel při uplatnění odměny.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="cost_points" class="form-label">Cena (body)</label>
+                        <input type="number" class="form-control" id="cost_points" name="cost_points" value="{{ reward.cost_points }}" min="1" required>
+                    </div>
+                    
+                    <div class="mb-4 form-check">
+                        <input type="checkbox" class="form-check-input" id="is_active" name="is_active" {% if reward.is_active %}checked{% endif %}>
+                        <label class="form-check-label" for="is_active">Odměna je aktivní</label>
+                        <div class="form-text">Neaktivní odměny nelze uplatnit.</div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-save"></i> Uložit změny
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-danger mt-4">
+            <div class="card-header bg-danger text-white">
+                <i class="bi bi-exclamation-triangle-fill"></i> Nebezpečná zóna
+            </div>
+            <div class="card-body">
+                <p>Deaktivace odměny uživatele zamezí v jejím uplatnění. Tato akce je nevratná.</p>
+                <form action="/rewards/{{ reward.id }}/delete" method="POST" onsubmit="return confirm('Opravdu chcete deaktivovat tuto odměnu? Tato akce je nevratná.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash"></i> Deaktivovat odměnu
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

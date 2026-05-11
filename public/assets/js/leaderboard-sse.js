@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', function () {
     const tableBody = document.querySelector('#leaderboardTable tbody');
-    const connectionStatus = document.getElementById('connectionStatus');
+    const connectionStatus = document.getElementById('connection-status');
 
     // sse con
     const evtSource = new EventSource('/sse');

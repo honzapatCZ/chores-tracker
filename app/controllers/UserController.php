@@ -32,12 +32,23 @@ class UserController extends Controller
         // Načíst oblíbené kategorie
         $favoriteCategories = $this->userRepository->getFavoriteCategories($userId);
 
+        // Získáme pořadí uživatele v žebříčku
+        $leaderboard = $this->userRepository->getLeaderboard();
+        $rank = 0;
+        foreach ($leaderboard as $index => $row) {
+            if ($row->id == $userId) {
+                $rank = $index + 1;
+                break;
+            }
+        }
+
         View::render('user/profile', [
             'title' => 'Můj profil',
             'user' => $user,
             'stats' => $stats,
             'recentAchievements' => $recentAchievements,
-            'favoriteCategories' => $favoriteCategories
+            'favoriteCategories' => $favoriteCategories,
+            'rank' => $rank
         ]);
     }
 
@@ -67,7 +78,7 @@ class UserController extends Controller
             // Kontrola duplicity
             $existingUser = $this->userRepository->findByEmail($email);
 
-            if ($existingUser && $existingUser['id'] != $userId) {
+            if ($existingUser && $existingUser->id != $userId) {
                 View::addFlashMessage('danger', 'Tento email je již používán.');
                 header('Location: /profile');
                 exit;
@@ -97,7 +108,7 @@ class UserController extends Controller
             // Načíst aktuální hash
             $user = $this->userRepository->find($userId);
 
-            if (!password_verify($currentPassword, $user['password_hash'])) {
+            if (!password_verify($currentPassword, $user->password_hash)) {
                 View::addFlashMessage('danger', 'Současné heslo je nesprávné.');
                 header('Location: /profile');
                 exit;
@@ -118,9 +129,9 @@ class UserController extends Controller
 
             if (isset($uploadResult['filename'])) {
                 // Smazat starý obrázek pokud existuje
-                $oldUser = $this->userRepository->find($userId);
-                if ($oldUser['profile_image']) {
-                    $oldPath = $this->config['upload_dir'] . '/' . $oldUser['profile_image'];
+                $user = $this->userRepository->find($userId);
+                if ($user->profile_image) {
+                    $oldPath = $this->config['upload_dir'] . '/' . $user->profile_image;
                     if (file_exists($oldPath)) {
                         unlink($oldPath);
                     }
@@ -131,7 +142,15 @@ class UserController extends Controller
         }
 
         if (!empty($data)) {
-            $this->userRepository->update($userId, $data);
+            // Apply changes to user model
+            $user = $this->userRepository->find($userId);
+            foreach ($data as $key => $value) {
+                $setter = 'set' . str_replace('_', '', ucwords($key, '_'));
+                if (method_exists($user, $setter)) {
+                    $user->$setter($value);
+                }
+            }
+            $this->userRepository->update($user);
 
             // Aktualizovat session
             if (isset($data['username'])) {

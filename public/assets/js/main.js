@@ -182,32 +182,6 @@ document.addEventListener('DOMContentLoaded', function () {
             bar.style.width = width;
         }, 100);
     });
-
-    // hvezdy ratingu clicky
-    const ratingStars = document.querySelectorAll('.rating-star');
-    ratingStars.forEach(star => {
-        star.addEventListener('click', function () {
-            const rating = this.dataset.rating;
-            const container = this.closest('.rating-container');
-            const hiddenInput = container.querySelector('input[type="hidden"]');
-
-            if (hiddenInput) {
-                hiddenInput.value = rating;
-            }
-
-            // Update star display
-            const allStars = container.querySelectorAll('.rating-star');
-            allStars.forEach(s => {
-                if (s.dataset.rating <= rating) {
-                    s.classList.add('text-warning');
-                    s.classList.remove('text-muted');
-                } else {
-                    s.classList.remove('text-warning');
-                    s.classList.add('text-muted');
-                }
-            });
-        });
-    });
 });
 
 // utility vecicky

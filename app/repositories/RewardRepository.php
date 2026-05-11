@@ -5,12 +5,14 @@ use App\Core\Database;
 use App\Models\Reward;
 
 /**
- * Repozitář pro odměny.
- * Zajišťuje veškerý přístup k datům pro odměny.
+ * Repository for rewards.
+ * Handles all data access for rewards.
+ * 
+ * @implements IRepository<Reward>
  */
-class RewardRepository implements RepositoryInterface
+class RewardRepository implements IRepository
 {
-    private $db;
+    private Database $db;
 
     public function __construct()
     {
@@ -18,88 +20,102 @@ class RewardRepository implements RepositoryInterface
     }
 
     /**
-     * Najde odměnu podle ID.
+     * Finds a reward by ID.
      */
-    public function find($id)
+    public function find(int $id): ?Reward
     {
-        return $this->db->fetch("
+        $data = $this->db->fetch("
             SELECT r.*, u.username as created_by_name
             FROM rewards r
             LEFT JOIN users u ON r.created_by = u.id
             WHERE r.id = ?", [$id]);
+        return $data ? new Reward($data) : null;
     }
 
     /**
-     * Najde všechny odměny.
+     * Gets all rewards.
+     *
+     * @param array<string, mixed> $filters
+     * @return array<int, Reward>
      */
-    public function getAll()
+    public function getAll(array $filters = []): array
     {
-        return $this->db->fetchAll("
+        $results = $this->db->fetchAll("
             SELECT r.*, u.username as created_by_name
             FROM rewards r
             LEFT JOIN users u ON r.created_by = u.id
             ORDER BY r.created_at DESC");
+        return array_map(function($data) {
+            return new Reward($data);
+        }, $results);
     }
 
     /**
-     * Vytvoří novou odměnu.
+     * Creates a new reward.
      */
-    public function create(array $data)
+    public function create(object $reward): int
     {
+        $data = $reward->toArray();
         return $this->db->insert('rewards', $data);
     }
 
     /**
-     * Aktualizuje odměnu.
+     * Updates a reward.
      */
-    public function update($id, array $data)
+    public function update(object $reward): bool
     {
-        return $this->db->update('rewards', $data, 'id = :id', ['id' => $id]);
+        $data = $reward->toArray();
+        return $this->db->update('rewards', $data, 'id = :id', ['id' => $reward->id]);
     }
 
     /**
-     * Odstraní odměnu.
+     * Deletes a reward.
      */
-    public function delete($id)
+    public function delete(int $id): bool
     {
-        return $this->db->delete('rewards', 'id = ?', [$id]);
+        return (bool) $this->db->delete('rewards', 'id = ?', [$id]);
     }
 
     /**
-     * Zjistí počet odměn.
+     * Counts active rewards.
      */
-    public function count()
+    public function count(): int
     {
-        $result = $this->db->query('SELECT COUNT(*) as count FROM rewards WHERE is_active = 1');
-        return $result[0]['count'] ?? 0;
+        $result = $this->db->fetch('SELECT COUNT(*) as count FROM rewards WHERE is_active = 1');
+        return (int) ($result['count'] ?? 0);
     }
 
     /**
-     * Získá aktivní odměny.
+     * Gets active rewards.
+     *
+     * @return array<int, Reward>
      */
-    public function getActive()
+    public function getActive(): array
     {
-        return $this->db->fetchAll("
+        $results = $this->db->fetchAll("
             SELECT r.*, u.username as created_by_name
             FROM rewards r
             LEFT JOIN users u ON r.created_by = u.id
             WHERE r.is_active = 1
             ORDER BY r.created_at DESC");
+        return array_map(function($data) {
+            return new Reward($data);
+        }, $results);
     }
 
     /**
-     * Aktivuje odměnu.
+     * Activates a reward.
      */
-    public function activate($id)
+    public function activate(int $id): bool
     {
-        return $this->db->update('rewards', ['is_active' => 1], 'id = :id', ['id' => $id]);
+        return (bool) $this->db->update('rewards', ['is_active' => 1], 'id = :id', ['id' => $id]);
     }
 
     /**
-     * Deaktivuje odměnu.
+     * Deactivates a reward.
      */
-    public function deactivate($id)
+    public function deactivate(int $id): bool
     {
-        return $this->db->update('rewards', ['is_active' => 0], 'id = :id', ['id' => $id]);
+        return (bool) $this->db->update('rewards', ['is_active' => 0], 'id = :id', ['id' => $id]);
     }
 }

@@ -2,14 +2,17 @@
 namespace App\Repositories;
 
 use App\Core\Database;
+use App\Models\Category;
 
 /**
- * Repozitář pro kategorie úkolů.
- * Zajišťuje veškerý přístup k datům pro kategorie.
+ * Repository for chore categories.
+ * Handles all data access for categories.
+ * 
+ * @implements IRepository<Category>
  */
-class CategoryRepository implements RepositoryInterface
+class CategoryRepository implements IRepository
 {
-    private $db;
+    private Database $db;
 
     public function __construct()
     {
@@ -17,51 +20,60 @@ class CategoryRepository implements RepositoryInterface
     }
 
     /**
-     * Najde kategorii podle ID.
+     * Finds a category by ID.
      */
-    public function find($id)
+    public function find(int $id): ?Category
     {
-        return $this->db->fetch("SELECT * FROM categories WHERE id = ?", [$id]);
+        $data = $this->db->fetch("SELECT * FROM categories WHERE id = ?", [$id]);
+        return $data ? new Category($data) : null;
     }
 
     /**
-     * Získá všechny kategorie.
+     * Gets all categories.
+     *
+     * @param array<string, mixed> $filters
+     * @return array<int, Category>
      */
-    public function getAll()
+    public function getAll(array $filters = []): array
     {
-        return $this->db->fetchAll("SELECT * FROM categories ORDER BY name ASC");
+        $results = $this->db->fetchAll("SELECT * FROM categories ORDER BY name ASC");
+        return array_map(function($data) {
+            return new Category($data);
+        }, $results);
     }
 
     /**
-     * Vytvoří novou kategorii.
+     * Creates a new category.
      */
-    public function create(array $data)
+    public function create(object $category): int
     {
+        $data = $category->toArray();
         return $this->db->insert('categories', $data);
     }
 
     /**
-     * Aktualizuje kategorii.
+     * Updates a category.
      */
-    public function update($id, array $data)
+    public function update(object $category): bool
     {
-        return $this->db->update('categories', $data, 'id = :id', ['id' => $id]);
+        $data = $category->toArray();
+        return $this->db->update('categories', $data, 'id = :id', ['id' => $category->id]);
     }
 
     /**
-     * Odstraní kategorii.
+     * Deletes a category.
      */
-    public function delete($id)
+    public function delete(int $id): bool
     {
-        return $this->db->delete('categories', 'id = ?', [$id]);
+        return (bool) $this->db->delete('categories', 'id = ?', [$id]);
     }
 
     /**
-     * Zjistí počet kategorií.
+     * Counts categories.
      */
-    public function count()
+    public function count(): int
     {
-        $result = $this->db->query('SELECT COUNT(*) as count FROM categories');
-        return $result[0]['count'] ?? 0;
+        $result = $this->db->fetch('SELECT COUNT(*) as count FROM categories');
+        return (int) ($result['count'] ?? 0);
     }
 }

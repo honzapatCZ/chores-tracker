@@ -7,54 +7,58 @@ namespace App\Models;
  */
 class User
 {
-    private $id;
-    private $email;
-    private $username;
-    private $password_hash;
-    private $role; // 'user', 'manager', 'admin'
-    private $points;
-    private $created_at;
-    private $is_active;
-    private $profile_image;
+    public ?int $id = null;
+    public string $email = '';
+    public string $username = '';
+    public string $password_hash = '';
+    public string $role = 'user'; // 'user', 'manager', 'admin'
+    public int $points = 0;
+    public ?string $created_at = null;
+    public bool $is_active = true;
+    public ?string $profile_image = null;
 
-    public function __construct($data = [])
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function __construct(array $data = [])
     {
-        $this->id = $data['id'] ?? null;
+        $this->id = isset($data['id']) ? (int) $data['id'] : null;
         $this->email = $data['email'] ?? '';
         $this->username = $data['username'] ?? '';
         $this->password_hash = $data['password_hash'] ?? '';
         $this->role = $data['role'] ?? 'user';
-        $this->points = $data['points'] ?? 0;
+        $this->points = (int) ($data['points'] ?? 0);
         $this->created_at = $data['created_at'] ?? null;
-        $this->is_active = $data['is_active'] ?? true;
+        $this->is_active = (bool) ($data['is_active'] ?? true);
         $this->profile_image = $data['profile_image'] ?? null;
     }
 
-    // Getters
-    public function getId() { return $this->id; }
-    public function getEmail() { return $this->email; }
-    public function getUsername() { return $this->username; }
-    public function getRole() { return $this->role; }
-    public function getPoints() { return $this->points; }
-    public function getCreatedAt() { return $this->created_at; }
-    public function isActive() { return $this->is_active; }
-    public function getProfileImage() { return $this->profile_image; }
+    // Getters (for backward compatibility)
+    public function getId(): ?int { return $this->id; }
+    public function getEmail(): string { return $this->email; }
+    public function getUsername(): string { return $this->username; }
+    public function getRole(): string { return $this->role; }
+    public function getPoints(): int { return $this->points; }
+    public function getCreatedAt(): ?string { return $this->created_at; }
+    public function isActive(): bool { return $this->is_active; }
+    public function getProfileImage(): ?string { return $this->profile_image; }
 
-    // Setters
-    public function setEmail($email) { $this->email = $email; }
-    public function setUsername($username) { $this->username = $username; }
-    public function setRole($role) { $this->role = $role; }
-    public function setPoints($points) { $this->points = $points; }
-    public function setActive($active) { $this->is_active = $active; }
-    public function setProfileImage($image) { $this->profile_image = $image; }
+    // Setters with type hints
+    public function setEmail(string $email): void { $this->email = $email; }
+    public function setUsername(string $username): void { $this->username = $username; }
+    public function setRole(string $role): void { $this->role = $role; }
+    public function setPoints(int $points): void { $this->points = $points; }
+    public function setActive(bool $active): void { $this->is_active = $active; }
+    public function setProfileImage(?string $image): void { $this->profile_image = $image; }
+    public function setPasswordHash(string $hash): void { $this->password_hash = $hash; }
 
     // Business Logic
-    public function addPoints($amount)
+    public function addPoints(int $amount): void
     {
         $this->points += $amount;
     }
 
-    public function deductPoints($amount)
+    public function deductPoints(int $amount): bool
     {
         if ($this->points >= $amount) {
             $this->points -= $amount;
@@ -63,27 +67,30 @@ class User
         return false;
     }
 
-    public function hasEnoughPoints($requiredPoints)
+    public function hasEnoughPoints(int $requiredPoints): bool
     {
         return $this->points >= $requiredPoints;
     }
 
-    public function isManager()
+    public function isManager(): bool
     {
         return $this->role === 'manager' || $this->role === 'admin';
     }
 
-    public function isAdmin()
+    public function isAdmin(): bool
     {
         return $this->role === 'admin';
     }
 
-    public function isRegularUser()
+    public function isRegularUser(): bool
     {
         return $this->role === 'user';
     }
 
-    public function toArray()
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
     {
         return [
             'id' => $this->id,
