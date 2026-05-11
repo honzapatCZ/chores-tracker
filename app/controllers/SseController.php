@@ -2,9 +2,17 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Repositories\UserRepository;
 
 class SseController extends Controller
 {
+    private $userRepository;
+
+    public function __construct()
+    {
+        $this->userRepository = new UserRepository();
+    }
+
     public function stream()
     {
         // Nastavení hlaviček pro SSE
@@ -26,8 +34,7 @@ class SseController extends Controller
             }
 
             // Poll for leaderboard updates
-            $userModel = new \App\Models\User();
-            $currentLeaderboard = $userModel->getLeaderboard(50);
+            $currentLeaderboard = $this->userRepository->getLeaderboard(50);
             $currentHash = md5(json_encode($currentLeaderboard));
 
             // Check if data changed

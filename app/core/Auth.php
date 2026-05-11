@@ -1,22 +1,29 @@
 <?php
 namespace App\Core;
 
+use App\Repositories\UserRepository;
+
 class Auth
 {
+    private static $userRepository = null;
+
+    private static function getUserRepository()
+    {
+        if (self::$userRepository === null) {
+            self::$userRepository = new UserRepository();
+        }
+        return self::$userRepository;
+    }
+
     public static function login($email, $password)
     {
-        $db = Database::getInstance();
+        $user = self::getUserRepository()->findByEmail($email);
 
-        $user = $db->fetch(
-            "SELECT * FROM users WHERE email = ? AND is_active = 1",
-            [$email]
-        );
-
-        if ($user && password_verify($password, $user['password_hash'])) {
+        if ($user && $user['is_active'] && password_verify($password, $user['password_hash'])) {
             // rehash kdyz je old
             if (password_needs_rehash($user['password_hash'], PASSWORD_BCRYPT)) {
                 $newHash = password_hash($password, PASSWORD_BCRYPT);
-                $db->update('users', ['password_hash' => $newHash], 'id = :id', ['id' => $user['id']]);
+                self::getUserRepository()->update($user['id'], ['password_hash' => $newHash]);
             }
 
             // save do sess
@@ -29,7 +36,6 @@ class Auth
                 'points' => $user['points'],
                 'profile_image' => $user['profile_image']
             ];
-
 
             return true;
         }

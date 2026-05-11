@@ -33,9 +33,9 @@
                 <select class="form-select border-light-subtle bg-body" id="category" name="category">
                     <option value="">Všechny kategorie</option>
                     {% for cat in categories %}
-                        <option value="{{ cat }}" 
-                                {% if filters.category == cat %}selected{% endif %}>
-                            {{ cat }}
+                        <option value="{{ cat.id }}" 
+                                {% if filters.category == cat.id %}selected{% endif %}>
+                            {{ cat.name }}
                         </option>
                     {% endfor %}
                 </select>
@@ -80,7 +80,7 @@
                         <!-- hlava karty -->
                         <div class="d-flex justify-content-between align-items-center mb-4">
                             <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-2 fw-bold small">
-                                <i class="bi bi-tag-fill me-1"></i> {{ chore.category|default('Obecné') }}
+                                <i class="bi bi-tag-fill me-1"></i> {{ chore.category_name|default('Obecné') }}
                             </span>
                             <div class="text-end">
                                 <span class="d-block h4 fw-bold text-primary mb-0 lh-1">{{ chore.points }}</span>

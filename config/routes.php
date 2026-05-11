@@ -29,6 +29,16 @@ $router->add('/profile', 'UserController', 'profile', 'GET');
 $router->add('/profile/edit', 'UserController', 'editProfile', 'POST');
 $router->add('/leaderboard', 'LeaderboardController', 'index', 'GET');
 
+// rewards routy
+$router->add('/rewards', 'RewardController', 'list', 'GET');
+$router->add('/rewards/create', 'RewardController', 'create', 'GET');
+$router->add('/rewards/create', 'RewardController', 'create', 'POST');
+$router->add('/rewards/{id}', 'RewardController', 'show', 'GET');
+$router->add('/rewards/{id}/claim', 'RewardController', 'claim', 'GET');
+$router->add('/rewards/{id}/edit', 'RewardController', 'edit', 'GET');
+$router->add('/rewards/{id}/edit', 'RewardController', 'edit', 'POST');
+$router->add('/rewards/{id}/delete', 'RewardController', 'delete', 'POST');
+
 // manager routy - protected
 // user management je v adminu
 

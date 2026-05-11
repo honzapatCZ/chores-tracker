@@ -1,190 +1,99 @@
 <?php
 namespace App\Models;
 
-use App\Core\Database;
-
+/**
+ * User Model - Represents a user entity with business logic.
+ * DATA ACCESS is handled by UserRepository, NOT this class.
+ */
 class User
 {
-    private $db;
+    private $id;
+    private $email;
+    private $username;
+    private $password_hash;
+    private $role; // 'user', 'manager', 'admin'
+    private $points;
+    private $created_at;
+    private $is_active;
+    private $profile_image;
 
-    public function __construct()
+    public function __construct($data = [])
     {
-        $this->db = Database::getInstance();
+        $this->id = $data['id'] ?? null;
+        $this->email = $data['email'] ?? '';
+        $this->username = $data['username'] ?? '';
+        $this->password_hash = $data['password_hash'] ?? '';
+        $this->role = $data['role'] ?? 'user';
+        $this->points = $data['points'] ?? 0;
+        $this->created_at = $data['created_at'] ?? null;
+        $this->is_active = $data['is_active'] ?? true;
+        $this->profile_image = $data['profile_image'] ?? null;
     }
 
-    public function find($id)
+    // Getters
+    public function getId() { return $this->id; }
+    public function getEmail() { return $this->email; }
+    public function getUsername() { return $this->username; }
+    public function getRole() { return $this->role; }
+    public function getPoints() { return $this->points; }
+    public function getCreatedAt() { return $this->created_at; }
+    public function isActive() { return $this->is_active; }
+    public function getProfileImage() { return $this->profile_image; }
+
+    // Setters
+    public function setEmail($email) { $this->email = $email; }
+    public function setUsername($username) { $this->username = $username; }
+    public function setRole($role) { $this->role = $role; }
+    public function setPoints($points) { $this->points = $points; }
+    public function setActive($active) { $this->is_active = $active; }
+    public function setProfileImage($image) { $this->profile_image = $image; }
+
+    // Business Logic
+    public function addPoints($amount)
     {
-        return $this->db->fetch("SELECT * FROM users WHERE id = ?", [$id]);
+        $this->points += $amount;
     }
 
-    public function findByEmail($email)
+    public function deductPoints($amount)
     {
-        return $this->db->fetch("SELECT * FROM users WHERE email = ?", [$email]);
-    }
-
-    public function findByUsername($username)
-    {
-        return $this->db->fetch("SELECT * FROM users WHERE username = ?", [$username]);
-    }
-
-    public function create($data)
-    {
-        return $this->db->insert('users', $data);
-    }
-
-    public function update($id, $data)
-    {
-        return $this->db->update('users', $data, 'id = :id', ['id' => $id]);
-    }
-
-    public function delete($id)
-    {
-        return $this->db->delete('users', 'id = ?', [$id]);
-    }
-
-    public function getAll($filters = [])
-    {
-        $query = "SELECT * FROM users WHERE 1=1";
-        $params = [];
-
-        if (isset($filters['search']) && $filters['search']) {
-            $query .= " AND (username LIKE ? OR email LIKE ?)";
-            $params[] = "%{$filters['search']}%";
-            $params[] = "%{$filters['search']}%";
+        if ($this->points >= $amount) {
+            $this->points -= $amount;
+            return true;
         }
-
-        if (!empty($filters['role'])) {
-            $query .= " AND role = ?";
-            $params[] = $filters['role'];
-        }
-
-        if (isset($filters['is_active'])) {
-            $query .= " AND is_active = ?";
-            $params[] = $filters['is_active'];
-        }
-
-        if (isset($filters['sort_by']) && $filters['sort_by'] === 'points') {
-            $query .= " ORDER BY points DESC";
-        } else {
-            $query .= " ORDER BY created_at DESC";
-        }
-
-        return $this->db->fetchAll($query, $params);
+        return false;
     }
 
-    public function getStats($userId)
+    public function hasEnoughPoints($requiredPoints)
     {
-        return $this->db->fetch("
-            SELECT 
-                COUNT(DISTINCT uc.chore_id) as unique_chores_completed,
-                SUM(c.points) as total_points_earned,
-                AVG(uc.rating) as average_rating,
-                MIN(uc.completed_at) as first_completion,
-                MAX(uc.completed_at) as last_completion
-            FROM user_chores uc
-            JOIN chores c ON uc.chore_id = c.id
-            WHERE uc.user_id = ? 
-            AND uc.status = 'completed'
-        ", [$userId]);
+        return $this->points >= $requiredPoints;
     }
 
-    public function getLeaderboard($limit = 10)
+    public function isManager()
     {
-        return $this->db->fetchAll("
-            SELECT id, username, points, profile_image,
-                   (SELECT COUNT(*) FROM user_chores WHERE user_id = users.id AND status = 'completed') as chores_completed
-            FROM users
-            WHERE is_active = 1
-            ORDER BY points DESC
-            LIMIT " . intval($limit) . "
-        ");
+        return $this->role === 'manager' || $this->role === 'admin';
     }
 
-    public function incrementPoints($userId, $points)
+    public function isAdmin()
     {
-        return $this->db->query(
-            "UPDATE users SET points = points + ? WHERE id = ?",
-            [$points, $userId]
-        );
+        return $this->role === 'admin';
     }
 
-    public function countByRole($role)
+    public function isRegularUser()
     {
-        $result = $this->db->fetch(
-            "SELECT COUNT(*) as count FROM users WHERE role = ?",
-            [$role]
-        );
-        return $result['count'];
-    }
-    public function getManagers()
-    {
-        return $this->db->fetchAll("SELECT id, username, email FROM users WHERE role IN ('manager', 'admin') AND is_active = 1");
+        return $this->role === 'user';
     }
 
-    public function getProfileStats($userId)
+    public function toArray()
     {
-        return $this->db->fetch("
-            SELECT 
-                COUNT(*) as total_chores,
-                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed_chores,
-                SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress_chores,
-                AVG(rating) as avg_rating,
-                MIN(completed_at) as first_completion,
-                MAX(completed_at) as last_completion
-            FROM user_chores 
-            WHERE user_id = ?
-        ", [$userId]);
-    }
-
-    public function getRecentAchievements($userId)
-    {
-        return $this->db->fetchAll("
-            SELECT uc.*, c.title, c.points
-            FROM user_chores uc
-            JOIN chores c ON uc.chore_id = c.id
-            WHERE uc.user_id = ? 
-            AND uc.status = 'completed'
-            ORDER BY uc.completed_at DESC
-            LIMIT 5
-        ", [$userId]);
-    }
-
-    public function getFavoriteCategories($userId)
-    {
-        return $this->db->fetchAll("
-            SELECT c.category, COUNT(*) as count, SUM(c.points) as total_points
-            FROM user_chores uc
-            JOIN chores c ON uc.chore_id = c.id
-            WHERE uc.user_id = ? 
-            AND uc.status = 'completed'
-            GROUP BY c.category
-            ORDER BY count DESC
-            LIMIT 5
-        ", [$userId]);
-    }
-
-    public function getRoleStats($role)
-    {
-        return $this->db->fetch("
-            SELECT 
-                COUNT(*) as total_users,
-                SUM(points) as total_points,
-                AVG(points) as avg_points
-            FROM users
-            WHERE role = ?
-        ", [$role]);
-    }
-    public function getUserStatsByRole()
-    {
-        return $this->db->fetchAll("
-            SELECT 
-                role,
-                COUNT(*) as count,
-                AVG(points) as avg_points,
-                MIN(points) as min_points,
-                MAX(points) as max_points
-            FROM users
-            GROUP BY role
-        ");
+        return [
+            'id' => $this->id,
+            'email' => $this->email,
+            'username' => $this->username,
+            'role' => $this->role,
+            'points' => $this->points,
+            'is_active' => $this->is_active,
+            'profile_image' => $this->profile_image,
+            'created_at' => $this->created_at
+        ];
     }
 }

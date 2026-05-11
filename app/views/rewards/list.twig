@@ -1,0 +1,46 @@
+{% extends 'layouts/base.twig' %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h1 class="display-5 fw-bold text-body-emphasis">
+                <i class="bi bi-gift text-primary"></i> Dostupné odměny
+            </h1>
+            {% if hasRole('manager') or hasRole('admin') %}
+                <a href="{{ url('/rewards/create') }}" class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold">
+                    <i class="bi bi-plus-circle me-1"></i> Vytvořit odměnu
+                </a>
+            {% endif %}
+        </div>
+        <p class="text-muted mt-3 mb-0 fs-5">Vyměňujte body za skvělé odměny!</p>
+    </div>
+</div>
+
+{% if rewards %}
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    {% for reward in rewards %}
+    <div class="col">
+        <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+            <div class="card-body p-4 d-flex flex-column">
+                <h5 class="card-title fw-bold mb-2">{{ reward.title }}</h5>
+                <p class="card-text text-muted flex-grow-1">{{ reward.description ?: 'Žádný popis' }}</p>
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold">
+                        {{ reward.cost_points }} bodů
+                    </span>
+                    <a href="{{ url('/rewards/' ~ reward.id) }}" class="btn btn-outline-primary btn-sm rounded-pill">
+                        <i class="bi bi-eye me-1"></i> Detail
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info border-0 rounded-4">
+    <i class="bi bi-info-circle me-2"></i> Žádné odměny nejsou k dispozici.
+</div>
+{% endif %}
+{% endblock %}

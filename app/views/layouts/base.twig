@@ -69,6 +69,11 @@
                                 <i class="bi bi-person-check me-2"></i> Moje úkoly
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center" href="{{ url('/rewards') }}">
+                                <i class="bi bi-gift me-2"></i> Odměny
+                            </a>
+                        </li>
                         
                         {% if hasRole('admin') %}
                             <li class="nav-item dropdown">

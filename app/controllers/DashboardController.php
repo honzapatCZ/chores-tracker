@@ -3,9 +3,23 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\View;
+use App\Repositories\UserRepository;
+use App\Repositories\ChoreRepository;
+use App\Repositories\UserChoreRepository;
 
 class DashboardController extends Controller
 {
+    private $userRepository;
+    private $choreRepository;
+    private $userChoreRepository;
+
+    public function __construct()
+    {
+        $this->userRepository = new UserRepository();
+        $this->choreRepository = new ChoreRepository();
+        $this->userChoreRepository = new UserChoreRepository();
+    }
+
     public function index()
     {
         $this->requireAuth();
@@ -13,25 +27,24 @@ class DashboardController extends Controller
         $userId = $_SESSION['user_id'];
         $user = $_SESSION['user'];
 
-        $userModel = new \App\Models\User();
-        $choreModel = new \App\Models\Chore();
-
-
         // Načíst statistiky
-        $stats = $userModel->getProfileStats($userId);
+        $currentUser = $this->userRepository->find($userId);
+        
+        // Počítání úkolů podle statusu
+        $choreStats = $this->userChoreRepository->countByStatus($userId);
+        $stats = [
+            'total_points' => $currentUser['points'],
+            'in_progress_count' => $choreStats['in_progress'],
+            'completed_count' => $choreStats['completed'],
+            'rejected_count' => $choreStats['rejected']
+        ];
 
         // Načíst aktuální úkoly
-        // Načíst aktuální úkoly
-        $allChores = $choreModel->getUserChores($userId);
-        $currentChores = array_filter($allChores, function ($c) {
-            return $c['status'] === 'in_progress' &&
-                ($c['due_date'] === null || $c['due_date'] >= date('Y-m-d'));
-        });
-        // Sort and limit
+        $currentChores = $this->choreRepository->getUserChores($userId, 'in_progress');
         $currentChores = array_slice($currentChores, 0, 5);
 
         // Načíst žebříček
-        $leaderboard = $userModel->getLeaderboard(10);
+        $leaderboard = $this->userRepository->getLeaderboard(10);
 
         View::render('dashboard/index', [
             'title' => 'Dashboard',

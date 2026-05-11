@@ -28,13 +28,13 @@
                     
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="category" class="form-label">Kategorie</label>
-                            <input type="text" class="form-control rounded-3" id="category" name="category" value="{{ chore.category }}" list="categoryList" placeholder="Např. kuchyně, úklid...">
-                            <datalist id="categoryList">
+                            <label for="category_id" class="form-label">Kategorie</label>
+                            <select class="form-select rounded-3" id="category_id" name="category_id">
+                                <option value="">Žádná kategorie</option>
                                 {% for cat in categories %}
-                                    <option value="{{ cat }}">
+                                    <option value="{{ cat.id }}" {% if chore.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
                                 {% endfor %}
-                            </datalist>
+                            </select>
                         </div>
                         
                         <div class="col-md-6 mb-3">

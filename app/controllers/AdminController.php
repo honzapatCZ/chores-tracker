@@ -3,9 +3,16 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\View;
+use App\Repositories\UserRepository;
 
 class AdminController extends Controller
 {
+    private $userRepository;
+
+    public function __construct()
+    {
+        $this->userRepository = new UserRepository();
+    }
 
     public function users()
     {
@@ -17,15 +24,25 @@ class AdminController extends Controller
         $page = intval($_GET['page'] ?? 1);
         $perPage = 10;
 
-        $userModel = new \App\Models\User();
+        // Simple manual filtering and pagination
+        $filters = [];
+        if ($role) {
+            $filters['role'] = $role;
+        }
+        if ($status === 'active') {
+            $filters['is_active'] = 1;
+        } elseif ($status === 'inactive') {
+            $filters['is_active'] = 0;
+        }
 
-        // Simple manual filtering and pagination for now as getAll doesn't support limit/offset directly in a clean way without rewrite
-        // But let's assume we can pass some extra filters if we update the model or just do it here
-        $allUsers = $userModel->getAll([
-            'search' => $search,
-            'role' => $role ?: null,
-            'is_active' => $status === 'active' ? 1 : ($status === 'inactive' ? 0 : null)
-        ]);
+        $allUsers = $this->userRepository->getAll($filters);
+
+        // Apply search filter manually
+        if ($search) {
+            $allUsers = array_filter($allUsers, function ($u) use ($search) {
+                return stripos($u['username'], $search) !== false || stripos($u['email'], $search) !== false;
+            });
+        }
 
         $totalUsers = count($allUsers);
         $totalPages = ceil($totalUsers / $perPage);
@@ -64,8 +81,7 @@ class AdminController extends Controller
         $this->requireRole('admin');
 
         $userId = $params['id'];
-        $userModel = new \App\Models\User();
-        $user = $userModel->find($userId);
+        $user = $this->userRepository->find($userId);
 
         if (!$user) {
             View::addFlashMessage('danger', 'Uživatel nenalezen.');
@@ -73,7 +89,7 @@ class AdminController extends Controller
             exit;
         }
 
-        $userStats = $userModel->getProfileStats($userId);
+        $userStats = $this->userRepository->getProfileStats($userId);
 
         View::render('admin/edit_user', [
             'title' => 'Editovat uživatele',
@@ -102,10 +118,8 @@ class AdminController extends Controller
         ];
 
         // Kontrola duplicit (kromě aktuálního uživatele)
-        $userModel = new \App\Models\User();
-
         // Check email
-        $existingEmail = $userModel->findByEmail($data['email']);
+        $existingEmail = $this->userRepository->findByEmail($data['email']);
         if ($existingEmail && $existingEmail['id'] != $userId) {
             View::addFlashMessage('danger', 'Uživatel s tímto emailem již existuje.');
             header('Location: /admin/users/' . $userId . '/edit');
@@ -113,21 +127,19 @@ class AdminController extends Controller
         }
 
         // Check username
-        $existingUsername = $userModel->findByUsername($data['username']);
+        $existingUsername = $this->userRepository->findByUsername($data['username']);
         if ($existingUsername && $existingUsername['id'] != $userId) {
             View::addFlashMessage('danger', 'Uživatel s tímto uživatelským jménem již existuje.');
             header('Location: /admin/users/' . $userId . '/edit');
             exit;
         }
 
-
-
         // Heslo
         if (!empty($_POST['password'])) {
             $data['password_hash'] = password_hash($_POST['password'], PASSWORD_BCRYPT);
         }
 
-        $userModel->update($userId, $data);
+        $this->userRepository->update($userId, $data);
 
         View::addFlashMessage('success', 'Uživatel byl úspěšně aktualizován.');
         header('Location: /admin/users');
@@ -153,21 +165,19 @@ class AdminController extends Controller
             'is_active' => isset($_POST['is_active']) ? 1 : 0
         ];
 
-        $userModel = new \App\Models\User();
-
         // Check duplicates
-        if ($userModel->findByUsername($data['username'])) {
+        if ($this->userRepository->findByUsername($data['username'])) {
             View::addFlashMessage('danger', 'Uživatelské jméno již existuje.');
             header('Location: /admin/users');
             exit;
         }
-        if ($userModel->findByEmail($data['email'])) {
+        if ($this->userRepository->findByEmail($data['email'])) {
             View::addFlashMessage('danger', 'Email již existuje.');
             header('Location: /admin/users');
             exit;
         }
 
-        $userModel->create($data);
+        $this->userRepository->create($data);
         View::addFlashMessage('success', 'Uživatel byl úspěšně vytvořen.');
         header('Location: /admin/users');
         exit;
@@ -187,8 +197,7 @@ class AdminController extends Controller
         $userId = $params['id'];
         $isActive = $_POST['is_active'] === 'true' ? 1 : 0;
 
-        $userModel = new \App\Models\User();
-        $userModel->update($userId, ['is_active' => $isActive]);
+        $this->userRepository->update($userId, ['is_active' => $isActive]);
 
         echo json_encode(['success' => true]);
         exit;
@@ -245,8 +254,7 @@ class AdminController extends Controller
             exit;
         }
 
-        $userModel = new \App\Models\User();
-        $userModel->delete($userId);
+        $this->userRepository->delete($userId);
 
         if ($isAjax) {
             header('Content-Type: application/json');

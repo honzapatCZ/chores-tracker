@@ -2,9 +2,20 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Repositories\ChoreRepository;
+use App\Repositories\UserRepository;
 
 class ApiController extends Controller
 {
+    private $choreRepository;
+    private $userRepository;
+
+    public function __construct()
+    {
+        $this->choreRepository = new ChoreRepository();
+        $this->userRepository = new UserRepository();
+    }
+
     public function getChores()
     {
         $search = $this->sanitize($_GET['search'] ?? '');
@@ -12,13 +23,17 @@ class ApiController extends Controller
         $limit = min(intval($_GET['limit'] ?? 20), 100);
         $offset = intval($_GET['offset'] ?? 0);
 
-        $choreModel = new \App\Models\Chore();
-        $chores = $choreModel->getAll([
+        $filters = [
             'search' => $search,
-            'category' => $category,
             'limit' => $limit,
             'offset' => $offset
-        ]);
+        ];
+
+        if ($category) {
+            $filters['category_id'] = $category;
+        }
+
+        $chores = $this->choreRepository->getAll($filters);
 
         $this->jsonResponse([
             'success' => true,
@@ -35,8 +50,7 @@ class ApiController extends Controller
     {
         $choreId = $params['id'];
 
-        $choreModel = new \App\Models\Chore();
-        $chore = $choreModel->find($choreId);
+        $chore = $this->choreRepository->find($choreId);
 
         if ($chore && !$chore['is_active']) {
             $chore = false;
@@ -58,8 +72,7 @@ class ApiController extends Controller
 
     public function getPublicStats()
     {
-        $userModel = new \App\Models\User();
-        $leaderboard = $userModel->getLeaderboard(10);
+        $leaderboard = $this->userRepository->getLeaderboard(10);
 
         // You could also add more aggregate stats here if needed,
         // but leaderboard is the main "public" stat requested.

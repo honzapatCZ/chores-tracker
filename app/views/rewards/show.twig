@@ -1,0 +1,69 @@
+{% extends 'layouts/base.twig' %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h1 class="display-5 fw-bold text-body-emphasis">
+                <i class="bi bi-gift text-primary"></i> {{ reward.title }}
+            </h1>
+            <a href="{{ url('/rewards') }}" class="btn btn-outline-secondary rounded-pill">
+                <i class="bi bi-arrow-left me-1"></i> Zpět
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+    <div class="card-body p-4">
+        <div class="row">
+            <div class="col-md-8">
+                <h5 class="fw-bold mb-3">Popis odměny</h5>
+                <p class="text-muted">{{ reward.description ?: 'Žádný popis' }}</p>
+                
+                <div class="mt-4">
+                    <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold fs-6">
+                        <i class="bi bi-coin me-1"></i> {{ reward.cost_points }} bodů
+                    </span>
+                </div>
+            </div>
+            <div class="col-md-4 text-md-end">
+                {% if hasRole('manager') or hasRole('admin') %}
+                <div class="btn-group">
+                    <a href="{{ url('/rewards/' ~ reward.id ~ '/edit') }}" class="btn btn-outline-primary rounded-pill me-2">
+                        <i class="bi bi-pencil me-1"></i> Upravit
+                    </a>
+                    <button type="button" class="btn btn-outline-danger rounded-pill" 
+                            onclick="confirmDelete({{ reward.id }})">
+                        <i class="bi bi-trash me-1"></i> Smazat
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if hasRole('user') or hasRole('manager') or hasRole('admin') %}
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="card-body p-4 text-center">
+        <h5 class="fw-bold mb-3">Chcete si tuto odměnu koupit?</h5>
+        <p class="text-muted mb-3">Aktuální body: <strong>{{ app.user.points }}</strong></p>
+        <a href="{{ url('/rewards/' ~ reward.id ~ '/claim') }}" class="btn btn-success btn-lg rounded-pill px-5"
+           onclick="return confirm('Opravdu si chcete koupit tuto odměnu?')">
+            <i class="bi bi-bag-check me-2"></i> Koupit odměnu
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<script>
+function confirmDelete(id) {
+    if (confirm('Opravdu chcete smazat tuto odměnu?')) {
+        fetch('/rewards/' + id, { method: 'DELETE' }).then(() => {
+            window.location.href = '/rewards';
+        });
+    }
+}
+</script>
+{% endblock %}

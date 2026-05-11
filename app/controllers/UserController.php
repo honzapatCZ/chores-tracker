@@ -3,9 +3,17 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\View;
+use App\Repositories\UserRepository;
 
 class UserController extends Controller
 {
+    private $userRepository;
+
+    public function __construct()
+    {
+        $this->userRepository = new UserRepository();
+    }
+
     public function profile()
     {
         $this->requireAuth();
@@ -13,17 +21,16 @@ class UserController extends Controller
         $userId = $_SESSION['user_id'];
 
         // Načíst uživatele
-        $userModel = new \App\Models\User();
-        $user = $userModel->find($userId);
+        $user = $this->userRepository->find($userId);
 
         // Načíst statistiky
-        $stats = $userModel->getProfileStats($userId);
+        $stats = $this->userRepository->getProfileStats($userId);
 
         // Načíst nedávné úspěchy
-        $recentAchievements = $userModel->getRecentAchievements($userId);
+        $recentAchievements = $this->userRepository->getRecentAchievements($userId);
 
         // Načíst oblíbené kategorie
-        $favoriteCategories = $userModel->getFavoriteCategories($userId);
+        $favoriteCategories = $this->userRepository->getFavoriteCategories($userId);
 
         View::render('user/profile', [
             'title' => 'Můj profil',
@@ -58,10 +65,7 @@ class UserController extends Controller
             }
 
             // Kontrola duplicity
-            $userModel = new \App\Models\User();
-            // Kontrola duplicity
-            $userModel = new \App\Models\User();
-            $existingUser = $userModel->findByEmail($email);
+            $existingUser = $this->userRepository->findByEmail($email);
 
             if ($existingUser && $existingUser['id'] != $userId) {
                 View::addFlashMessage('danger', 'Tento email je již používán.');
@@ -82,8 +86,6 @@ class UserController extends Controller
                 exit;
             }
 
-            // Kontrola duplicity
-
             $data['username'] = $username;
         }
 
@@ -93,8 +95,7 @@ class UserController extends Controller
             $newPassword = $_POST['new_password'];
 
             // Načíst aktuální hash
-            $userModel = new \App\Models\User();
-            $user = $userModel->find($userId);
+            $user = $this->userRepository->find($userId);
 
             if (!password_verify($currentPassword, $user['password_hash'])) {
                 View::addFlashMessage('danger', 'Současné heslo je nesprávné.');
@@ -117,8 +118,7 @@ class UserController extends Controller
 
             if (isset($uploadResult['filename'])) {
                 // Smazat starý obrázek pokud existuje
-                $userModel = new \App\Models\User();
-                $oldUser = $userModel->find($userId);
+                $oldUser = $this->userRepository->find($userId);
                 if ($oldUser['profile_image']) {
                     $oldPath = $this->config['upload_dir'] . '/' . $oldUser['profile_image'];
                     if (file_exists($oldPath)) {
@@ -131,8 +131,7 @@ class UserController extends Controller
         }
 
         if (!empty($data)) {
-            $userModel = new \App\Models\User();
-            $userModel->update($userId, $data);
+            $this->userRepository->update($userId, $data);
 
             // Aktualizovat session
             if (isset($data['username'])) {

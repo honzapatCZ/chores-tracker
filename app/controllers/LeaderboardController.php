@@ -3,15 +3,21 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\View;
+use App\Repositories\UserRepository;
 
 class LeaderboardController extends Controller
 {
+    private $userRepository;
+
+    public function __construct()
+    {
+        $this->userRepository = new UserRepository();
+    }
+
     public function index()
     {
-        $userModel = new \App\Models\User();
-
         // Fetch top 50 users for the dedicated page
-        $leaderboard = $userModel->getLeaderboard(50);
+        $leaderboard = $this->userRepository->getLeaderboard(50);
 
         View::render('leaderboard/index', [
             'title' => 'Žebříček pracantů',

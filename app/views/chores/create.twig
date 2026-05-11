@@ -49,13 +49,13 @@
                         </div>
                         
                         <div class="col-md-6">
-                            <label for="category" class="form-label fw-bold small text-uppercase tracking-wider">Kategorie</label>
-                            <input type="text" class="form-control rounded-3 border-light-subtle" id="category" name="category" list="categoryList" placeholder="Např. kuchyně, úklid..." value="general">
-                            <datalist id="categoryList">
+                            <label for="category_id" class="form-label fw-bold small text-uppercase tracking-wider">Kategorie</label>
+                            <select class="form-select rounded-3 border-light-subtle" id="category_id" name="category_id">
+                                <option value="">Žádná kategorie</option>
                                 {% for category in categories %}
-                                    <option value="{{ category }}">
+                                    <option value="{{ category.id }}">{{ category.name }}</option>
                                 {% endfor %}
-                            </datalist>
+                            </select>
                         </div>
                     </div>
                     
