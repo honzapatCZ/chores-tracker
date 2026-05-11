@@ -69,6 +69,15 @@ class CategoryRepository implements IRepository
     }
 
     /**
+     * Finds a category by name.
+     */
+    public function findByName(string $name): ?Category
+    {
+        $data = $this->db->fetch("SELECT * FROM categories WHERE name = ?", [$name]);
+        return $data ? new Category($data) : null;
+    }
+
+    /**
      * Counts categories.
      */
     public function count(): int

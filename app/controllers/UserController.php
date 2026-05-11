@@ -4,14 +4,18 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Core\View;
 use App\Repositories\UserRepository;
+use App\Repositories\UserChoreRepository;
 
 class UserController extends Controller
 {
     private $userRepository;
+    private $userChoreRepository;
 
     public function __construct()
     {
+        parent::__construct();
         $this->userRepository = new UserRepository();
+        $this->userChoreRepository = new UserChoreRepository();
     }
 
     public function profile()
@@ -24,13 +28,13 @@ class UserController extends Controller
         $user = $this->userRepository->find($userId);
 
         // Načíst statistiky
-        $stats = $this->userRepository->getProfileStats($userId);
+        $stats = $this->userChoreRepository->getProfileStats($userId);
 
         // Načíst nedávné úspěchy
-        $recentAchievements = $this->userRepository->getRecentAchievements($userId);
+        $recentAchievements = $this->userChoreRepository->getRecentAchievements($userId);
 
         // Načíst oblíbené kategorie
-        $favoriteCategories = $this->userRepository->getFavoriteCategories($userId);
+        $favoriteCategories = $this->userChoreRepository->getFavoriteCategories($userId);
 
         // Získáme pořadí uživatele v žebříčku
         $leaderboard = $this->userRepository->getLeaderboard();

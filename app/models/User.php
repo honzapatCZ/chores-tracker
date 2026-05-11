@@ -100,6 +100,7 @@ class User
             'points' => $this->points,
             'is_active' => $this->is_active,
             'profile_image' => $this->profile_image,
+            'password_hash' => $this->password_hash,
             'created_at' => $this->created_at
         ];
     }

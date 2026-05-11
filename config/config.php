@@ -8,7 +8,7 @@ return [
 
     // Application
     'app_env' => getenv('APP_ENV') ?: 'development',
-    'app_url' => getenv('APP_URL') ?: 'http://localhost:8080',
+    'app_url' => getenv('APP_URL') ?: 'http://localhost:8082',
     'app_name' => 'Chores Tracker',
 
     // Uploads

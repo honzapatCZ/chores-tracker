@@ -122,60 +122,6 @@ class UserRepository implements IRepository
     }
 
     /**
-     * Gets profile statistics.
-     */
-    public function getProfileStats(int $userId): ?array
-    {
-        return $this->db->fetch("
-            SELECT 
-                COUNT(uc.id) as total_chores,
-                SUM(CASE WHEN uc.status = 'completed' THEN 1 ELSE 0 END) as completed_chores,
-                SUM(CASE WHEN uc.status = 'in_progress' THEN 1 ELSE 0 END) as in_progress_chores,
-                SUM(CASE WHEN uc.status = 'rejected' THEN 1 ELSE 0 END) as rejected_chores
-            FROM user_chores uc
-            WHERE uc.user_id = ?
-        ", [$userId]);
-    }
-
-    /**
-     * Gets recent achievements.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    public function getRecentAchievements(int $userId, int $limit = 5): array
-    {
-        return $this->db->fetchAll("
-            SELECT c.title, uc.completed_at
-            FROM user_chores uc
-            JOIN chores c ON uc.chore_id = c.id
-            WHERE uc.user_id = ? AND uc.status = 'completed'
-            ORDER BY uc.completed_at DESC
-            LIMIT " . intval($limit),
-            [$userId]
-        );
-    }
-
-    /**
-     * Gets favorite categories.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    public function getFavoriteCategories(int $userId, int $limit = 5): array
-    {
-        return $this->db->fetchAll("
-            SELECT cat.name, COUNT(uc.id) as chore_count
-            FROM user_chores uc
-            JOIN chores c ON uc.chore_id = c.id
-            JOIN categories cat ON c.category_id = cat.id
-            WHERE uc.user_id = ? AND uc.status = 'completed'
-            GROUP BY cat.id
-            ORDER BY chore_count DESC
-            LIMIT " . intval($limit),
-            [$userId]
-        );
-    }
-
-    /**
      * Increments user points.
      */
     public function incrementPoints(int $userId, int $amount): bool

@@ -181,6 +181,161 @@ class UserChoreRepository implements IRepository
     }
 
     /**
+     * Gets assignment for a chore and user.
+     */
+    public function getAssignment(int $choreId, int $userId, ?string $status = null): ?UserChore
+    {
+        $query = "SELECT uc.*, c.title, c.description, c.points, cat.name as category_name
+                  FROM user_chores uc
+                  JOIN chores c ON uc.chore_id = c.id
+                  LEFT JOIN categories cat ON c.category_id = cat.id
+                  WHERE uc.chore_id = ? AND uc.user_id = ?";
+        $params = [$choreId, $userId];
+
+        if ($status) {
+            $query .= " AND uc.status = ?";
+            $params[] = $status;
+        }
+
+        $query .= " ORDER BY uc.assigned_at DESC LIMIT 1";
+
+        $result = $this->db->fetch($query, $params);
+        return $result ? new UserChore($result) : null;
+    }
+
+    /**
+     * Gets active assignments for a user across multiple chores.
+     *
+     * @param array<int> $choreIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function getActiveAssignmentsForUser(int $userId, array $choreIds): array
+    {
+        if (empty($choreIds)) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($choreIds), '?'));
+        return $this->db->fetchAll("
+            SELECT chore_id 
+            FROM user_chores 
+            WHERE user_id = ? 
+            AND status = 'in_progress' 
+            AND chore_id IN ($placeholders)
+        ", array_merge([$userId], $choreIds));
+    }
+
+    /**
+     * Gets profile statistics for a user.
+     */
+    public function getProfileStats(int $userId): ?array
+    {
+        return $this->db->fetch("
+            SELECT 
+                COUNT(uc.id) as total_chores,
+                SUM(CASE WHEN uc.status = 'completed' THEN 1 ELSE 0 END) as completed_chores,
+                SUM(CASE WHEN uc.status = 'in_progress' THEN 1 ELSE 0 END) as in_progress_chores,
+                SUM(CASE WHEN uc.status = 'rejected' THEN 1 ELSE 0 END) as rejected_chores
+            FROM user_chores uc
+            WHERE uc.user_id = ?
+        ", [$userId]);
+    }
+
+    /**
+     * Gets recent achievements (completed chores).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getRecentAchievements(int $userId, int $limit = 5): array
+    {
+        return $this->db->fetchAll("
+            SELECT c.title, uc.completed_at
+            FROM user_chores uc
+            JOIN chores c ON uc.chore_id = c.id
+            WHERE uc.user_id = ? AND uc.status = 'completed'
+            ORDER BY uc.completed_at DESC
+            LIMIT " . intval($limit),
+            [$userId]
+        );
+    }
+
+    /**
+     * Gets favorite categories based on completed chores.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getFavoriteCategories(int $userId, int $limit = 5): array
+    {
+        return $this->db->fetchAll("
+            SELECT cat.name, COUNT(uc.id) as chore_count
+            FROM user_chores uc
+            JOIN chores c ON uc.chore_id = c.id
+            JOIN categories cat ON c.category_id = cat.id
+            WHERE uc.user_id = ? AND uc.status = 'completed'
+            GROUP BY cat.id
+            ORDER BY chore_count DESC
+            LIMIT " . intval($limit),
+            [$userId]
+        );
+    }
+
+    /**
+     * Gets completed assignments for a chore.
+     *
+     * @return array<int, UserChore>
+     */
+    public function getCompletedAssignments(int $choreId): array
+    {
+        $results = $this->db->fetchAll("
+            SELECT uc.*, u.username, u.profile_image
+            FROM user_chores uc
+            JOIN users u ON uc.user_id = u.id
+            WHERE uc.chore_id = ? 
+            AND uc.status = 'completed'
+            ORDER BY uc.completed_at DESC
+        ", [$choreId]);
+
+        return array_map(function($data) {
+            return new UserChore($data);
+        }, $results);
+    }
+
+    /**
+     * Gets chore activity (all assignments).
+     *
+     * @return array<int, UserChore>
+     */
+    public function getChoreActivity(int $choreId): array
+    {
+        $results = $this->db->fetchAll("
+            SELECT uc.*, u.username, u.profile_image
+            FROM user_chores uc
+            JOIN users u ON uc.user_id = u.id
+            WHERE uc.chore_id = ? 
+            ORDER BY uc.assigned_at DESC
+        ", [$choreId]);
+
+        return array_map(function($data) {
+            return new UserChore($data);
+        }, $results);
+    }
+
+    /**
+     * Gets chore statistics (completion rates).
+     */
+    public function getChoreStats(int $choreId): ?array
+    {
+        return $this->db->fetch("
+            SELECT 
+                COUNT(*) as total_assignments,
+                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed_count,
+                SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress_count
+            FROM user_chores
+            WHERE chore_id = ?
+        ", [$choreId]);
+    }
+
+    /**
      * Counts user chores.
      */
     public function count(): int

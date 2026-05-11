@@ -20,6 +20,7 @@ class View
         $data['isLoggedIn'] = isset($_SESSION['user_id']);
         $data['flashMessages'] = self::getFlashMessages();
 
+        header('Content-Type: text/html; charset=UTF-8');
         echo self::$twig->render($template . '.twig', $data);
     }
 

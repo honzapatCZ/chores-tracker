@@ -20,6 +20,8 @@ class UserChore
     public string $description = '';
     public int $points = 0;
     public ?string $category_name = null;
+    public ?string $username = null;
+    public ?string $profile_image = null;
 
     /**
      * @param array<string, mixed> $data
@@ -37,6 +39,8 @@ class UserChore
             $this->description = $data['description'] ?? '';
             $this->points = (int) ($data['points'] ?? 0);
             $this->category_name = $data['category_name'] ?? null;
+            $this->username = $data['username'] ?? null;
+            $this->profile_image = $data['profile_image'] ?? null;
         }
     }
 
@@ -108,7 +112,9 @@ class UserChore
             'title' => $this->title,
             'description' => $this->description,
             'points' => $this->points,
-            'category_name' => $this->category_name
+            'category_name' => $this->category_name,
+            'username' => $this->username,
+            'profile_image' => $this->profile_image
         ];
     }
 }

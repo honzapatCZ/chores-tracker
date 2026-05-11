@@ -250,28 +250,3 @@
     }
 </style>
 {% endblock %}
-
-{% block scripts %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Filter form auto-submit
-    document.querySelectorAll('.filter-form select').forEach(select => {
-        select.addEventListener('change', function() {
-            this.closest('form').submit();
-        });
-    });
-    
-    // Search with debounce
-    const searchInput = document.getElementById('search');
-    if (searchInput) {
-        let searchTimeout;
-        searchInput.addEventListener('input', function() {
-            clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(() => {
-                this.closest('form').submit();
-            }, 500);
-        });
-    }
-});
-</script>
-{% endblock %}

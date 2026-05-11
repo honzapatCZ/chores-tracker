@@ -12,6 +12,7 @@ class AdminController extends Controller
 
     public function __construct()
     {
+        parent::__construct();
         $this->userRepository = new UserRepository();
     }
 

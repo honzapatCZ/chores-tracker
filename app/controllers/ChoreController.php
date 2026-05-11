@@ -30,27 +30,26 @@ class ChoreController extends Controller
         $this->requireAuth();
 
         $search = $this->sanitize($_GET['search'] ?? '');
-        $categoryId = (int)($_GET['category'] ?? 0);
+        $categoryId = (int) ($_GET['category'] ?? 0);
         $status = $this->sanitize($_GET['status'] ?? '');
         $showInactive = isset($_GET['inactive']) && $_GET['inactive'] == '1' && \App\Core\Auth::isManager();
 
-        $chores = $this->choreRepository->getAll();
-        
-        // Filtrování
-        if ($search) {
-            $chores = $this->choreRepository->search($search);
-        }
-        
-        if ($categoryId > 0) {
-            $chores = $this->choreRepository->getByCategory($categoryId);
-        }
+        $filters = [
+            'search' => $search,
+            'category_id' => $categoryId,
+            'include_inactive' => $showInactive
+        ];
+
+        $chores = $this->choreRepository->getAll($filters);
 
         // Načíst kategorie pro filtr
         $categories = $this->categoryRepository->getAll();
 
         // Načíst aktivní přiřazení pro aktuálního uživatele (pro zobrazení tlačítek Take/Complete)
-        $choreIds = array_map(function($chore) { return $chore->id; }, $chores);
-        $userActiveAssignments = $this->choreRepository->getActiveAssignmentsForUser($_SESSION['user_id'], $choreIds);
+        $choreIds = array_map(function ($chore) {
+            return $chore->id;
+        }, $chores);
+        $userActiveAssignments = $this->userChoreRepository->getActiveAssignmentsForUser($_SESSION['user_id'], $choreIds);
         $userActiveChoreIds = array_column($userActiveAssignments, 'chore_id');
 
         // Načíst statistiky pro spodní část
@@ -81,14 +80,14 @@ class ChoreController extends Controller
         $userId = $_SESSION['user_id'];
         $status = $this->sanitize($_GET['status'] ?? '');
 
-        $chores = $this->choreRepository->getUserChores($userId, $status);
+        $chores = $this->userChoreRepository->getUserChores($userId, $status);
 
         // Fetch user points
         $user = $this->userRepository->find($userId);
         $totalPoints = $user->points ?? 0;
 
         // Calculate stats for the view
-        $allUserChores = $this->choreRepository->getUserChores($userId); // All chores to calculate properly
+        $allUserChores = $this->userChoreRepository->getUserChores($userId); // All chores to calculate properly
         $stats = [
             'in_progress' => 0,
             'completed' => 0,
@@ -133,13 +132,13 @@ class ChoreController extends Controller
         }
 
         // Kontrola přiřazení (pouze aktivní)
-        $assigned = $this->choreRepository->getAssignment($choreId, $userId, 'in_progress');
+        $assigned = $this->userChoreRepository->getAssignment($choreId, $userId, 'in_progress');
 
         // Načíst aktivitu (historie a probíhající)
-        $activity = $this->choreRepository->getChoreActivity($choreId);
+        $activity = $this->userChoreRepository->getChoreActivity($choreId);
 
         // Načíst statistiky
-        $stats = $this->choreRepository->getStats($choreId);
+        $stats = $this->userChoreRepository->getChoreStats($choreId);
 
         // Načíst podobné úkoly (podle kategorie)
         $similar_chores = $this->choreRepository->getAll(['category_id' => $chore->category_id, 'limit' => 3]);
@@ -172,14 +171,12 @@ class ChoreController extends Controller
         $userId = $_SESSION['user_id'];
 
         // fetch assignment
-        $assignmentData = $this->choreRepository->getAssignment($choreId, $userId, 'in_progress');
+        $userChore = $this->userChoreRepository->getAssignment($choreId, $userId, 'in_progress');
 
         // neni prirazeno, zkusim priradit
-        if (!$assignmentData) {
+        if (!$userChore) {
             $assignmentId = $this->userChoreRepository->assign($userId, $choreId);
             $userChore = $this->userChoreRepository->find($assignmentId);
-        } else {
-            $userChore = $this->userChoreRepository->find($assignmentData['id']);
         }
 
         if (!$userChore) {
@@ -214,15 +211,13 @@ class ChoreController extends Controller
         $choreId = $params['id'];
         $userId = $_SESSION['user_id'];
 
-        $assignmentData = $this->choreRepository->getAssignment($choreId, $userId, 'in_progress');
+        $userChore = $this->userChoreRepository->getAssignment($choreId, $userId, 'in_progress');
 
-        if (!$assignmentData) {
+        if (!$userChore) {
             View::addFlashMessage('danger', 'Tento úkol nemáte přiřazen.');
             header('Location: /chores/' . $choreId);
             exit;
         }
-
-        $userChore = $this->userChoreRepository->find($assignmentData['id']);
 
         if ($userChore && $userChore->reject()) {
             View::addFlashMessage('warning', 'Úkol byl odmítnut.');
@@ -256,12 +251,12 @@ class ChoreController extends Controller
             exit;
         }
 
-        $categoryId = $_POST['category_id'] ?? '';
+        $categoryId = $this->getOrCreateCategory($_POST['category_id'] ?? '', $_POST['new_category'] ?? '');
         $data = [
             'title' => $this->sanitize($_POST['title'] ?? ''),
             'description' => $_POST['description'] ?? '', // wysiwyg
             'points' => intval($_POST['points'] ?? 10),
-            'category_id' => $categoryId !== '' ? intval($categoryId) : null,
+            'category_id' => $categoryId,
             'frequency' => $this->sanitize($_POST['frequency'] ?? 'once'),
             'estimated_time' => intval($_POST['estimated_time'] ?? 30),
             'created_by' => $_SESSION['user_id']
@@ -310,7 +305,7 @@ class ChoreController extends Controller
         }
 
         // cekuj jestli uz ma
-        $existing = $this->choreRepository->getAssignment($choreId, $userId, 'in_progress');
+        $existing = $this->userChoreRepository->getAssignment($choreId, $userId, 'in_progress');
         if ($existing) {
             View::addFlashMessage('warning', 'Tento úkol již máte rozpracovaný.');
             header('Location: /chores/' . $choreId);
@@ -365,11 +360,12 @@ class ChoreController extends Controller
         }
 
         $choreId = $params['id'];
+        $categoryId = $this->getOrCreateCategory($_POST['category_id'] ?? '', $_POST['new_category'] ?? '');
         $data = [
             'title' => $this->sanitize($_POST['title'] ?? ''),
             'description' => $_POST['description'] ?? '',
             'points' => intval($_POST['points'] ?? 10),
-            'category_id' => intval($_POST['category_id'] ?? null),
+            'category_id' => $categoryId,
             'frequency' => $this->sanitize($_POST['frequency'] ?? 'once'),
             'estimated_time' => intval($_POST['estimated_time'] ?? 30),
             'is_active' => isset($_POST['is_active']) ? 1 : 0
@@ -378,6 +374,12 @@ class ChoreController extends Controller
         if (empty($data['title'])) {
             View::addFlashMessage('danger', 'Název úkolu je povinný.');
             header('Location: /chores/' . $choreId . '/edit');
+            exit;
+        }
+        $chore = $this->choreRepository->find($choreId);
+        if (!$chore) {
+            View::addFlashMessage('danger', 'Úkol nenalezen.');
+            header('Location: /chores');
             exit;
         }
 
@@ -441,11 +443,29 @@ class ChoreController extends Controller
         }
 
         $newStatus = $chore->is_active ? 0 : 1;
-        $this->choreRepository->update($choreId, ['is_active' => $newStatus]);
+        $chore->setIsActive($newStatus);
+        $this->choreRepository->update($chore);
 
         $message = $newStatus ? 'Úkol byl aktivován.' : 'Úkol byl deaktivován.';
         View::addFlashMessage('success', $message);
         header('Location: /chores/' . $choreId);
         exit;
+    }
+
+    private function getOrCreateCategory($existingId, $newCategoryName): ?int
+    {
+        $newCategoryName = trim($this->sanitize($newCategoryName));
+
+        if (!empty($newCategoryName)) {
+            $existing = $this->categoryRepository->findByName($newCategoryName);
+            if ($existing) {
+                return $existing->id;
+            }
+
+            $category = new \App\Models\Category(['name' => $newCategoryName]);
+            return $this->categoryRepository->create($category);
+        }
+
+        return !empty($existingId) ? intval($existingId) : null;
     }
 }

@@ -12,6 +12,7 @@ class ApiController extends Controller
 
     public function __construct()
     {
+        parent::__construct();
         $this->choreRepository = new ChoreRepository();
         $this->userRepository = new UserRepository();
     }

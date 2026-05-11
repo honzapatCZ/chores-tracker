@@ -15,6 +15,7 @@ class DashboardController extends Controller
 
     public function __construct()
     {
+        parent::__construct();
         $this->userRepository = new UserRepository();
         $this->choreRepository = new ChoreRepository();
         $this->userChoreRepository = new UserChoreRepository();
@@ -40,7 +41,7 @@ class DashboardController extends Controller
         ];
 
         // Načíst aktuální úkoly
-        $currentChores = $this->choreRepository->getUserChores($userId, 'in_progress');
+        $currentChores = $this->userChoreRepository->getUserChores($userId, 'in_progress');
         $currentChores = array_slice($currentChores, 0, 5);
 
         // Načíst žebříček

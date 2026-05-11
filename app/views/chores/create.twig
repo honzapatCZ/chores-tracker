@@ -50,12 +50,16 @@
                         
                         <div class="col-md-6">
                             <label for="category_id" class="form-label fw-bold small text-uppercase tracking-wider">Kategorie</label>
-                            <select class="form-select rounded-3 border-light-subtle" id="category_id" name="category_id">
+                            <select class="form-select rounded-3 border-light-subtle mb-2" id="category_id" name="category_id">
                                 <option value="">Žádná kategorie</option>
                                 {% for category in categories %}
                                     <option value="{{ category.id }}">{{ category.name }}</option>
                                 {% endfor %}
                             </select>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-light"><i class="bi bi-plus"></i></span>
+                                <input type="text" class="form-control" name="new_category" placeholder="Nebo napište novou...">
+                            </div>
                         </div>
                     </div>
                     
