@@ -71,4 +71,12 @@ class ApiController extends Controller
             ]
         ]);
     }
+
+    public function notFound(){
+
+        $this->jsonResponse([
+            'success' => false,
+            'error' => 'Not found'
+        ], 404);
+    }
 }

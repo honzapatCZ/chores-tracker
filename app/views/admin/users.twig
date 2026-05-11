@@ -273,11 +273,11 @@ document.getElementById('search').addEventListener('input', function() {
     clearTimeout(searchTimeout);
     searchTimeout = setTimeout(() => this.closest('form').submit(), 600);
 });
-
+/*
 document.querySelectorAll('select').forEach(s => {
     s.addEventListener('change', () => s.closest('form').submit());
 });
-
+*/
 // Create User Validation
 document.getElementById('createUserForm').addEventListener('submit', function(e) {
     const p1 = document.getElementById('new_password').value;

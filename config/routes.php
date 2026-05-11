@@ -45,8 +45,8 @@ $router->add('/admin/users/{id}/delete', 'AdminController', 'deleteUser', 'POST'
 // api routy
 $router->add('/api/chores', 'ApiController', 'getChores', 'GET');
 $router->add('/api/chores/{id}', 'ApiController', 'getChore', 'GET');
-$router->add('/api/users/{id}/stats', 'ApiController', 'getUserStats', 'GET');
-$router->add('/api/stats/public', 'ApiController', 'getPublicStats', 'GET'); // staty verejne
+$router->add('/api/leaderboard', 'ApiController', 'getPublicStats', 'GET'); // staty verejne
+$router->add('/api/{any}', 'ApiController', 'notFound', 'GET'); // staty verejne
 
 // sse tocka
 $router->add('/sse', 'SseController', 'stream', 'GET');

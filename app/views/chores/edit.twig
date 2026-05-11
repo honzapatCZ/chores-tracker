@@ -22,7 +22,7 @@
                     
                     <div class="mb-3">
                         <label for="description" class="form-label">Popis</label>
-                        <textarea class="form-control" id="description" name="description" rows="4">{{ chore.description }}</textarea>
+                        <textarea class="form-control rounded-3 border-light-subtle" id="description" name="description" rows="4">{{ chore.description }}</textarea>
                         <div class="form-text">Můžete použít HTML formátování.</div>
                     </div>
                     
@@ -91,4 +91,28 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Inicializace CKEditor
+if (document.getElementById('description')) {
+    ClassicEditor
+        .create(document.getElementById('description'), {
+            toolbar: ['heading', '|', 'bold', 'italic', 'link', '|', 'bulletedList', 'numberedList', '|', 'undo', 'redo']
+        })
+        .catch(error => console.error(error));
+}
+
+// Validace formuláře
+document.getElementById('createChoreForm').addEventListener('submit', function(e) {
+    const title = document.getElementById('title').value;
+    if (title.trim().length < 3) {
+        e.preventDefault();
+        document.getElementById('title').classList.add('is-invalid');
+    } else {
+        this.submit();
+    }
+});
+</script>
 {% endblock %}

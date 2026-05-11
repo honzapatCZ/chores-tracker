@@ -26,6 +26,7 @@ class Router
                 if (class_exists($controllerName)) {
                     $controller = new $controllerName();
                     $action = $route['action'];
+
                     
                     if (is_callable([$controller, $action])) {
                         return $controller->$action($this->params);
