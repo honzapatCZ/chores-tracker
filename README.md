@@ -32,7 +32,7 @@ app/
 │   ├── Chore.php
 │   ├── Reward.php
 │   ├── User.php
-│   └── UserChore.php
+│   └── ChoreAssignment.php
 ├── repositories/    # Repository Pattern (Data Access)
 │   ├── RepositoryInterface.php
 │   ├── ChoreRepository.php
@@ -241,7 +241,7 @@ sequenceDiagram
     App->>DB: INSERT user_chores (status=in_progress)
     
     User->>App: Stiskne "Dokončit"
-    App->>App: UserChore::complete()
+    App->>App: ChoreAssignment::complete()
     App->>App: InProgressState::complete()
     DB->>DB: UPDATE status=completed
     DB->>DB: UPDATE user points
@@ -257,7 +257,7 @@ sequenceDiagram
 | Odměna | Reward | `Reward` |
 | Kategorie | Category | `Category` |
 | Body | Points | `User::points` |
-| Status | Status | `UserChore::status` |
+| Status | Status | `ChoreAssignment::status` |
 
 ## 🧪 Testování
 

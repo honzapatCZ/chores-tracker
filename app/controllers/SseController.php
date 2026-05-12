@@ -16,13 +16,13 @@ class SseController extends Controller
 
     public function stream()
     {
-        // Nastavení hlaviček pro SSE
+        // Set headers for SSE
         header('Content-Type: text/event-stream');
         header('Cache-Control: no-cache');
         header('Connection: keep-alive');
-        header('X-Accel-Buffering: no'); // Pro Nginx
+        header('X-Accel-Buffering: no'); // For Nginx
 
-        // Kontrola session
+        // Check session
         session_write_close();
 
         // Public access allowed for leaderboard

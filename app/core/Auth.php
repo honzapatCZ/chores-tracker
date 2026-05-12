@@ -20,14 +20,14 @@ class Auth
         $user = self::getUserRepository()->findByEmail($email);
 
         if ($user && $user->isActive() && password_verify($password, $user->password_hash)) {
-            // rehash kdyz je old
+            // Rehash if old
             if (password_needs_rehash($user->password_hash, PASSWORD_BCRYPT)) {
                 $newHash = password_hash($password, PASSWORD_BCRYPT);
                 $user->setPasswordHash($newHash);
                 self::getUserRepository()->update($user);
             }
 
-            // save do sess
+            // Save to session
             $_SESSION['user_id'] = $user->id;
             $_SESSION['user'] = [
                 'id' => $user->id,

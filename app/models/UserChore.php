@@ -6,9 +6,9 @@ use App\States\ChoreStateInterface;
 
 /**
  * Model pro přiřazené úkoly (user_chores).
- * Business logika - data access je v UserChoreRepository.
+ * Business logika - data access je v ChoreAssignmentRepository.
  */
-class UserChore
+class ChoreAssignment
 {
     public ?int $id = null;
     public ?int $user_id = null;

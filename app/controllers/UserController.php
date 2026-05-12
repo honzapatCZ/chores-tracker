@@ -4,18 +4,18 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Core\View;
 use App\Repositories\UserRepository;
-use App\Repositories\UserChoreRepository;
+use App\Repositories\ChoreAssignmentRepository;
 
 class UserController extends Controller
 {
     private $userRepository;
-    private $userChoreRepository;
+    private $choreAssignmentRepository;
 
     public function __construct()
     {
         parent::__construct();
         $this->userRepository = new UserRepository();
-        $this->userChoreRepository = new UserChoreRepository();
+        $this->choreAssignmentRepository = new ChoreAssignmentRepository();
     }
 
     public function profile()
@@ -24,19 +24,19 @@ class UserController extends Controller
 
         $userId = $_SESSION['user_id'];
 
-        // Načíst uživatele
+        // Load user
         $user = $this->userRepository->find($userId);
 
-        // Načíst statistiky
-        $stats = $this->userChoreRepository->getProfileStats($userId);
+        // Load statistics
+        $stats = $this->choreAssignmentRepository->getProfileStats($userId);
 
-        // Načíst nedávné úspěchy
-        $recentAchievements = $this->userChoreRepository->getRecentAchievements($userId);
+        // Load recent achievements
+        $recentAchievements = $this->choreAssignmentRepository->getRecentAchievements($userId);
 
-        // Načíst oblíbené kategorie
-        $favoriteCategories = $this->userChoreRepository->getFavoriteCategories($userId);
+        // Load favorite categories
+        $favoriteCategories = $this->choreAssignmentRepository->getFavoriteCategories($userId);
 
-        // Získáme pořadí uživatele v žebříčku
+        // Get user rank in leaderboard
         $leaderboard = $this->userRepository->getLeaderboard();
         $rank = 0;
         foreach ($leaderboard as $index => $row) {
@@ -69,7 +69,7 @@ class UserController extends Controller
         $userId = $_SESSION['user_id'];
         $data = [];
 
-        // Aktualizace emailu
+        // Update email
         if (!empty($_POST['email'])) {
             $email = $this->sanitize($_POST['email']);
 
@@ -79,7 +79,7 @@ class UserController extends Controller
                 exit;
             }
 
-            // Kontrola duplicity
+            // Check for duplicates
             $existingUser = $this->userRepository->findByEmail($email);
 
             if ($existingUser && $existingUser->id != $userId) {
@@ -91,7 +91,7 @@ class UserController extends Controller
             $data['email'] = $email;
         }
 
-        // Aktualizace uživatelského jména
+        // Update username
         if (!empty($_POST['username'])) {
             $username = $this->sanitize($_POST['username']);
 
@@ -104,12 +104,12 @@ class UserController extends Controller
             $data['username'] = $username;
         }
 
-        // Změna hesla
+        // Change password
         if (!empty($_POST['current_password']) && !empty($_POST['new_password'])) {
             $currentPassword = $_POST['current_password'];
             $newPassword = $_POST['new_password'];
 
-            // Načíst aktuální hash
+            // Load current hash
             $user = $this->userRepository->find($userId);
 
             if (!password_verify($currentPassword, $user->password_hash)) {
@@ -127,12 +127,12 @@ class UserController extends Controller
             $data['password_hash'] = password_hash($newPassword, PASSWORD_BCRYPT);
         }
 
-        // Nahrání profilového obrázku
+        // Upload profile image
         if (isset($_FILES['profile_image']) && $_FILES['profile_image']['error'] === UPLOAD_ERR_OK) {
             $uploadResult = $this->uploadFile($_FILES['profile_image']);
 
             if (isset($uploadResult['filename'])) {
-                // Smazat starý obrázek pokud existuje
+                // Delete old image if exists
                 $user = $this->userRepository->find($userId);
                 if ($user->profile_image) {
                     $oldPath = $this->config['upload_dir'] . '/' . $user->profile_image;
@@ -156,7 +156,7 @@ class UserController extends Controller
             }
             $this->userRepository->update($user);
 
-            // Aktualizovat session
+            // Update session
             if (isset($data['username'])) {
                 $_SESSION['user']['username'] = $data['username'];
             }

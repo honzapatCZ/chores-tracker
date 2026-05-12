@@ -1,6 +1,56 @@
 # UML Diagramy - Chores Tracker
 
-## Diagram tříd (Domain Model)
+## Domain Model (Doménový model)
+
+Zachycuje pouze doménové entity a jejich vzájemné vztahy — bez technických detailů implementace (repozitáře, stavové třídy atd.).
+
+```mermaid
+classDiagram
+    class User {
+        +id: int
+        +email: string
+        +username: string
+        +role: enum
+        +points: int
+        +is_active: boolean
+    }
+    class Chore {
+        +id: int
+        +title: string
+        +points: int
+        +frequency: enum
+        +is_active: boolean
+    }
+    class ChoreAssignment {
+        +id: int
+        +status: enum
+        +assigned_at: timestamp
+        +completed_at: timestamp
+    }
+    class Category {
+        +id: int
+        +name: string
+        +color: string
+    }
+    class Reward {
+        +id: int
+        +title: string
+        +cost_points: int
+        +is_active: boolean
+    }
+    User "1" --> "*" Chore : vytváří
+    User "1" --> "*" ChoreAssignment : přijímá
+    User "1" --> "*" Reward : čerpá
+    Chore "1" --> "*" ChoreAssignment : je přiřazen jako
+    Category "1" --> "*" Chore : kategorizuje
+    Reward "*" --> "1" User : vytváří
+```
+
+---
+
+## Diagram tříd (Class Diagram)
+
+Úplná technická struktura aplikace — modely, repozitáře, rozhraní a State Pattern.
 
 ```mermaid
 classDiagram
@@ -12,6 +62,7 @@ classDiagram
         -role: enum
         -points: int
         -is_active: boolean
+        -profile_image: string
         +setPoints(points)
     }
 
@@ -22,16 +73,21 @@ classDiagram
         -points: int
         -category_id: int
         -frequency: enum
+        -estimated_time: int
         -is_active: boolean
+        +setTitle(title)
+        +setIsActive(value)
     }
 
-    class UserChore {
+    class ChoreAssignment {
         -id: int
         -user_id: int
         -chore_id: int
         -status: enum
         -assigned_at: timestamp
         -completed_at: timestamp
+        -username: string
+        -profile_image: string
         +complete()
         +reject()
         +getState()
@@ -41,6 +97,8 @@ classDiagram
         -id: int
         -name: string
         -color: string
+        +isValidName()
+        +isValidColor()
     }
 
     class Reward {
@@ -57,6 +115,10 @@ classDiagram
         -connection: PDO
         +getInstance()
         +query(sql, params)
+        +fetch(sql, params)
+        +fetchAll(sql, params)
+        +insert(table, data)
+        +update(table, data, where, params)
         +beginTransaction()
         +commit()
     }
@@ -74,27 +136,46 @@ classDiagram
     class UserRepository {
         -db: Database
         +findByEmail(email)
-        +incrementPoints(userId, points)
-        +decrementPoints(userId, points)
+        +findByUsername(username)
+        +getLeaderboard(limit)
+        +incrementPoints(userId, amount)
     }
 
     class ChoreRepository {
         -db: Database
-        +getAssignment(choreId, userId, status)
-        +search(query)
+        +getAll(filters)
+        +getByCategory(categoryId)
+        +getPopularChores(limit)
+        +getStatistics(filters)
+        +getChoreStatsByCategory()
     }
 
-    class UserChoreRepository {
+    class ChoreAssignmentRepository {
         -db: Database
+        +getChoreAssignments(userId, status)
         +assign(userId, choreId)
-        +complete(id)
-        +reject(id)
+        +complete(ChoreAssignmentId)
+        +reject(ChoreAssignmentId)
+        +hasChore(userId, choreId)
+        +countByStatus(userId)
+        +getAssignment(choreId, userId, status)
+        +getActiveAssignmentsForUser(userId, choreIds)
+        +getCompletedAssignments(choreId)
+        +getChoreActivity(choreId)
+        +getChoreStats(choreId)
+        +getProfileStats(userId)
+        +getRecentAchievements(userId, limit)
+        +getFavoriteCategories(userId, limit)
+    }
+
+    class CategoryRepository {
+        -db: Database
+        +findByName(name)
     }
 
     class RewardRepository {
         -db: Database
         +getActive()
-        +deactivate(id)
     }
 
     class ChoreStateInterface {
@@ -102,47 +183,56 @@ classDiagram
         +getName()
         +canComplete()
         +canReject()
-        +complete(userChoreId)
-        +reject(userChoreId)
+        +complete(ChoreAssignmentId)
+        +reject(ChoreAssignmentId)
     }
 
     class InProgressState {
-        +complete(userChoreId)
-        +reject(userChoreId)
+        +complete(ChoreAssignmentId)
+        +reject(ChoreAssignmentId)
     }
 
     class CompletedState {
         +canComplete() false
+        +canReject() false
+    }
+
+    class RejectedState {
+        +canComplete() false
+        +canReject() false
     }
 
     class ChoreStateFactory {
         +create(stateName) ChoreStateInterface
     }
 
-    %% Relationships
+    %% Domain relationships
     User "1" -- "*" Chore : creates
     User "1" -- "*" UserChore : assigned
     User "1" -- "*" Reward : creates/claims
     Chore "1" -- "*" UserChore : contains
     Category "1" -- "*" Chore : categorizes
-    
+
     %% Repository -> Entity mapping
     UserRepository ..> User : manages
     ChoreRepository ..> Chore : manages
     UserChoreRepository ..> UserChore : manages
     RewardRepository ..> Reward : manages
-    
+    CategoryRepository ..> Category : manages
+
     %% DB interaction
     UserRepository o-- Database
     ChoreRepository o-- Database
     UserChoreRepository o-- Database
     RewardRepository o-- Database
+    CategoryRepository o-- Database
 
     %% Repository relationships
     IRepository <|.. UserRepository
     IRepository <|.. ChoreRepository
     IRepository <|.. UserChoreRepository
     IRepository <|.. RewardRepository
+    IRepository <|.. CategoryRepository
 
     %% State relationships
     ChoreStateInterface <|.. InProgressState
@@ -150,6 +240,12 @@ classDiagram
     ChoreStateInterface <|.. RejectedState
     ChoreStateFactory --> ChoreStateInterface
     UserChore --> ChoreStateFactory : uses
+
+    Database "1" o-- "1" UserRepository : uses
+    Database "1" o-- "1" ChoreRepository : uses
+    Database "1" o-- "1" ChoreAssignmentRepository : uses
+    Database "1" o-- "1" CategoryRepository : uses
+    Database "1" o-- "1" RewardRepository : uses
 ```
 
 ---
@@ -205,7 +301,7 @@ graph LR
     UC8(UC-008: Real-time Leaderboard)
     UC9(UC-009: Úprava profilu a Avatar)
     UC10(UC-010: Odhlášení ze systému)
-    UC11(UC-011: Prohlížení historie úkolů)
+    UC11(UC-011: Prohlížení Moje úkoly)
     UC12(UC-012: Správa odměn)
 
     Uživatel --> UC1
@@ -247,8 +343,8 @@ sequenceDiagram
     actor Uživatel
     participant View
     participant ChoreController
-    participant UserChoreRepository
-    participant UserChoreEntity
+    participant ChoreAssignmentRepository
+    participant ChoreAssignmentEntity
     participant ChoreStateFactory
     participant InProgressState
     participant UserRepository
@@ -257,48 +353,50 @@ sequenceDiagram
     Uživatel->>View: Klikne na "Dokončit"
     View->>ChoreController: POST /chores/{id}/complete
     
-    ChoreController->>UserChoreRepository: find(assignmentId)
-    UserChoreRepository->>Database: SELECT FROM user_chores WHERE id=?
-    Database-->>UserChoreRepository: raw data
-    UserChoreRepository->>UserChoreEntity: new UserChore(data)
-    UserChoreRepository-->>ChoreController: userChore instance
+    ChoreController->>ChoreAssignmentRepository: getAssignment(choreId, userId, 'in_progress')
+    ChoreAssignmentRepository->>Database: SELECT FROM user_chores JOIN chores...
+    Database-->>ChoreAssignmentRepository: raw data
+    ChoreAssignmentRepository->>ChoreAssignmentEntity: new ChoreAssignment(data)
+    ChoreAssignmentRepository-->>ChoreController: ChoreAssignment instance (or null)
     
-    ChoreController->>UserChoreEntity: complete()
+    alt Není přiřazeno → automatické přiřazení
+        ChoreController->>ChoreAssignmentRepository: assign(userId, choreId)
+        ChoreAssignmentRepository->>Database: INSERT INTO user_chores
+        Database-->>ChoreAssignmentRepository: assignmentId
+        ChoreController->>ChoreAssignmentRepository: find(assignmentId)
+        ChoreAssignmentRepository-->>ChoreController: ChoreAssignment instance
+    end
+
+    ChoreController->>ChoreAssignmentEntity: complete()
     
-    UserChoreEntity->>UserChoreEntity: canComplete()
-    UserChoreEntity->>ChoreStateFactory: create(status)
-    ChoreStateFactory-->>UserChoreEntity: InProgressState
+    ChoreAssignmentEntity->>ChoreStateFactory: create(status)
+    ChoreStateFactory-->>ChoreAssignmentEntity: InProgressState
     
     alt Stav dovoluje dokončení
-        UserChoreEntity->>InProgressState: complete(id)
+        ChoreAssignmentEntity->>InProgressState: complete(id)
         
-        InProgressState->>UserChoreRepository: complete(id)
-        UserChoreRepository->>Database: UPDATE user_chores SET status='completed'
-        Database-->>UserChoreRepository: success
-        
-        InProgressState->>UserChoreRepository: find(id)
-        UserChoreRepository->>Database: SELECT FROM user_chores...
-        Database-->>UserChoreRepository: updated data
-        UserChoreRepository-->>InProgressState: updated userChore data
+        InProgressState->>ChoreAssignmentRepository: complete(id)
+        ChoreAssignmentRepository->>Database: UPDATE user_chores SET status='completed'
+        Database-->>ChoreAssignmentRepository: success
         
         InProgressState->>UserRepository: incrementPoints(userId, points)
         UserRepository->>Database: UPDATE users SET points=points+?
         Database-->>UserRepository: success
         
-        InProgressState-->>UserChoreEntity: true
-        UserChoreEntity-->>ChoreController: true
+        InProgressState-->>ChoreAssignmentEntity: true
+        ChoreAssignmentEntity-->>ChoreController: true
         ChoreController->>View: addFlashMessage('success', 'Úkol dokončen')
         ChoreController-->>View: Redirect('/chores/{id}')
         View-->>Uživatel: Zobrazí detail úkolu s potvrzením
     else Stav nedovoluje (např. už hotovo)
-        UserChoreEntity-->>ChoreController: false
+        ChoreAssignmentEntity-->>ChoreController: false
         ChoreController->>View: addFlashMessage('danger', 'Nelze dokončit')
-        ChoreController-->>View: Render('chores/show')
+        ChoreController-->>View: Redirect('/chores/{id}')
         View-->>Uživatel: Zobrazí chybu v detailu úkolu
     end
 ```
 
-### 2. Průběh nákupu odměny (UC-006)
+### 2. Průběh nákupu odměny (UC-004)
 
 ```mermaid
 sequenceDiagram
@@ -413,6 +511,7 @@ graph TD
     Controllers --> Models
     Controllers --> Repos
     Models --> States
+    States --> Repos
     Repos --> DB
     Twig --> UI
 ```

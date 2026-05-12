@@ -47,18 +47,18 @@ class RejectedState implements ChoreStateInterface
     /**
      * Zpracuje dokončení úkolu.
      */
-    public function complete($userChoreId)
+    public function complete($choreAssignmentId)
     {
-        // Nelze dokončit odmítnutý úkol
+        // Cannot complete a rejected chore
         return false;
     }
 
     /**
      * Zpracuje odmítnutí úkolu.
      */
-    public function reject($userChoreId)
+    public function reject($choreAssignmentId)
     {
-        // Již je odmítnut, nic se neděje
+        // Already rejected, do nothing
         return false;
     }
 

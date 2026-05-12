@@ -5,20 +5,20 @@ use App\Core\Controller;
 use App\Core\View;
 use App\Repositories\UserRepository;
 use App\Repositories\ChoreRepository;
-use App\Repositories\UserChoreRepository;
+use App\Repositories\ChoreAssignmentRepository;
 
 class DashboardController extends Controller
 {
     private $userRepository;
     private $choreRepository;
-    private $userChoreRepository;
+    private $choreAssignmentRepository;
 
     public function __construct()
     {
         parent::__construct();
         $this->userRepository = new UserRepository();
         $this->choreRepository = new ChoreRepository();
-        $this->userChoreRepository = new UserChoreRepository();
+        $this->choreAssignmentRepository = new ChoreAssignmentRepository();
     }
 
     public function index()
@@ -28,11 +28,11 @@ class DashboardController extends Controller
         $userId = $_SESSION['user_id'];
         $user = $_SESSION['user'];
 
-        // Načíst statistiky
+        // Load statistics
         $currentUser = $this->userRepository->find($userId);
-        
-        // Počítání úkolů podle statusu
-        $choreStats = $this->userChoreRepository->countByStatus($userId);
+
+        // Count chores by status
+        $choreStats = $this->choreAssignmentRepository->countByStatus($userId);
         $stats = [
             'total_points' => $currentUser->points,
             'in_progress_count' => $choreStats['in_progress'],
@@ -40,11 +40,11 @@ class DashboardController extends Controller
             'rejected_count' => $choreStats['rejected']
         ];
 
-        // Načíst aktuální úkoly
-        $currentChores = $this->userChoreRepository->getUserChores($userId, 'in_progress');
+        // Load current chores
+        $currentChores = $this->choreAssignmentRepository->getChoreAssignments($userId, 'in_progress');
         $currentChores = array_slice($currentChores, 0, 5);
 
-        // Načíst žebříček
+        // Load leaderboard
         $leaderboard = $this->userRepository->getLeaderboard(10);
 
         View::render('dashboard/index', [

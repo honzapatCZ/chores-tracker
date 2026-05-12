@@ -1,7 +1,7 @@
 <?php
 namespace App\States;
 
-use App\Repositories\UserChoreRepository;
+use App\Repositories\ChoreAssignmentRepository;
 use App\Repositories\UserRepository;
 
 /**
@@ -10,12 +10,12 @@ use App\Repositories\UserRepository;
  */
 class InProgressState implements ChoreStateInterface
 {
-    private $userChoreRepository;
+    private $choreAssignmentRepository;
     private $userRepository;
 
     public function __construct()
     {
-        $this->userChoreRepository = new UserChoreRepository();
+        $this->choreAssignmentRepository = new ChoreAssignmentRepository();
         $this->userRepository = new UserRepository();
     }
 
@@ -54,27 +54,27 @@ class InProgressState implements ChoreStateInterface
     /**
      * Zpracuje dokončení úkolu.
      */
-    public function complete($userChoreId)
+    public function complete($choreAssignmentId)
     {
-        // Přechod na completed stav
-        $this->userChoreRepository->complete($userChoreId);
-        
-        // Získání dat o přiřazení pro přidání bodů
-        $assignment = $this->userChoreRepository->find($userChoreId);
+        // Transition to completed state
+        $this->choreAssignmentRepository->complete($choreAssignmentId);
+
+        // Get assignment data to add points
+        $assignment = $this->choreAssignmentRepository->find($choreAssignmentId);
         if ($assignment) {
             $this->userRepository->incrementPoints($assignment->user_id, $assignment->points);
         }
-        
+
         return true;
     }
 
     /**
      * Zpracuje odmítnutí úkolu.
      */
-    public function reject($userChoreId)
+    public function reject($choreAssignmentId)
     {
-        // Přechod na rejected stav
-        $this->userChoreRepository->reject($userChoreId);
+        // Transition to rejected state
+        $this->choreAssignmentRepository->reject($choreAssignmentId);
         return true;
     }
 

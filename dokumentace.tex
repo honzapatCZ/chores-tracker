@@ -90,8 +90,8 @@ Toto je nejkomplexnější případ užití, protože zahrnuje State Pattern.
   \item[Hlavní scénář:]~
     \begin{enumerate}
       \item Uživatel klikne na \textit{Dokončit} v~detailu úkolu nebo na stránce Moje úkoly.
-      \item \texttt{ChoreController} zavolá \texttt{UserChore::complete()}.
-      \item \texttt{UserChore} deleguje operaci na aktuální stavový objekt (\texttt{InProgressState}).
+      \item \texttt{ChoreController} zavolá \texttt{ChoreAssignment::complete()}.
+      \item \texttt{ChoreAssignment} deleguje operaci na aktuální stavový objekt (\texttt{InProgressState}).
       \item \texttt{InProgressState} aktualizuje záznam na \texttt{completed} a přičte body uživateli.
       \item Systém zobrazí flash zprávu s~počtem získaných bodů.
     \end{enumerate}
@@ -130,6 +130,21 @@ Toto je nejkomplexnější případ užití, protože zahrnuje State Pattern.
     \end{itemize}
 \end{description}
 
+\subsection{UC-006: Správa uživatelů}
+
+\begin{description}
+  \item[Aktor:] Admin
+  \item[Hlavní scénář:]~
+    \begin{enumerate}
+      \item Administrátor otevře stránku Správa uživatelů.
+      \item Administrátor vidí seznam všech uživatelů.
+      \item Administrátor může změnit roli uživatele (User, Manager, Admin).
+      \item Administrátor může deaktivovat/aktivovat uživatele.
+      \item Systém uloží změny a zobrazí potvrzení.
+    \end{enumerate}
+  \item[Alternativní scénář -- A1 (změna vlastní role):] Systém neumožní administrátorovi změnit vlastní roli nebo se deaktivovat.
+\end{description}
+
 % ============================================================
 \chapter{Návrh -- UML diagramy}
 % ============================================================
@@ -146,12 +161,12 @@ Diagram zobrazuje klíčové třídy a jejich vztahy. Datová vrstva je zcela od
 
 \section{Stavový diagram -- životní cyklus přiřazeného úkolu}
 
-Přiřazení úkolu (\texttt{UserChore}) prochází třemi stavy. Přechody jsou hlídány State Patternem -- model sám zamítne neplatný přechod.
+Přiřazení úkolu (\texttt{ChoreAssignment}) prochází třemi stavy. Přechody jsou hlídány State Patternem -- model sám zamítne neplatný přechod.
 
 \begin{figure}[h]
 \centering
 \includegraphics[width=0.75\textwidth]{state.png}
-\caption{Stavový diagram životního cyklu \texttt{UserChore}}
+\caption{Stavový diagram životního cyklu \texttt{ChoreAssignment}}
 \end{figure}
 
 \section{Sekvenční diagram -- dokončení úkolu (UC-003)}
@@ -200,11 +215,11 @@ Systém pracuje s~pěti tabulkami. Klíčová je tabulka \texttt{user\_chores}, 
 
 Každá entita má dedikovaný repozitář implementující rozhraní \texttt{IRepository<T>} s~metodami \texttt{find}, \texttt{getAll}, \texttt{create}, \texttt{update}, \texttt{delete}. SQL dotazy jsou soustředěny výhradně v~repozitářích -- controllery ani modely s~databází nekomunikují přímo.
 
-Klíčové rozhodnutí při návrhu: \texttt{UserChoreRepository} je centrálním místem pro veškerou logiku přiřazení, včetně statistik a aktivity.
+Klíčové rozhodnutí při návrhu: \texttt{ChoreAssignmentRepository} je centrálním místem pro veškerou logiku přiřazení, včetně statistik a aktivity.
 
 \section{State Pattern}
 
-Životní cyklus \texttt{UserChore} je řízen stavovými objekty. Model deleguje volání \texttt{complete()} a \texttt{reject()} na aktuální stav -- ten sám rozhodne, zda je přechod platný. Díky tomu není v~controlleru žádná podmíněná logika stavů.
+Životní cyklus \texttt{ChoreAssignment} je řízen stavovými objekty. Model deleguje volání \texttt{complete()} a \texttt{reject()} na aktuální stav -- ten sám rozhodne, zda je přechod platný. Díky tomu není v~controlleru žádná podmíněná logika stavů.
 
 \begin{table}[h]
 \centering
@@ -226,20 +241,17 @@ Klíčové rozhodnutí při návrhu: \texttt{UserChoreRepository} je centrální
 
 \section{MVC (Model-View-Controller)}
 
-Celá aplikace je postavena na MVC architektuře implementované bez externího frameworku. Oddělení vrstev je striktní:
+Celá aplikace je postavena na architektuře MVC implementované vlastním lightweight frameworkem v~\texttt{app/core/}:
 
 \begin{itemize}
-  \item \textbf{Model} -- čisté PHP třídy (\texttt{User}, \texttt{Chore}, \texttt{UserChore}, \ldots) s~typovanými vlastnostmi, gettery/settery a business logikou. S~databází nekomunikují přímo.
-  \item \textbf{View} -- Twig šablony s~dědičností (\texttt{extends}), které nedělají nic jiného než renderování dat předaných controllerem.
-  \item \textbf{Controller} -- orchestruje tok požadavku: ověří autorizaci, volá repozitáře, předá data View. Neobsahuje SQL ani HTML.
+  \item \textbf{Model} -- doménové třídy (\texttt{User}, \texttt{Chore}, \texttt{UserChore}, \ldots) nesou data a business logiku (State Pattern). S~databází nekomunikují přímo.
+  \item \textbf{View} -- Twig šablony v~\texttt{app/views/} generují HTML. Přistupují pouze k~datům předaným controllerem, žádná logika zde není.
+  \item \textbf{Controller} -- přijímá HTTP požadavky přes \texttt{Router}, volá repozitáře a modely, předává výsledek do View. Základ poskytuje třída \texttt{Controller.php} s~CSRF ochranou, sanitizací vstupu a správou oprávnění.
 \end{itemize}
-
-Routování zajišťuje třída \texttt{Router}, která mapuje URL vzory na dvojici \texttt{Controller::metoda} podle definic v~\texttt{config/routes.php}.
 
 \section{Singleton (databázové připojení)}
 
-Třída \texttt{Database} používá Singleton pro zajištění jediného PDO spojení za dobu životnosti požadavku. Metoda \texttt{Database::getInstance()} vrací vždy tu samou instanci -- spojení s~databází se tedy otevře jen jednou, bez ohledu na počet repozitářů, které třídu použijí.
-
+Třída \texttt{Database} implementuje Singleton Pattern -- zajišťuje, že v~celém běhu požadavku existuje právě jedno PDO připojení k~databázi. Implementace využívá statickou vlastnost \texttt{\$instance} a privátní konstruktor; přístup je výhradně přes \texttt{Database::getInstance()}. 
 
 % ============================================================
 \chapter{Výchozí přihlašovací údaje}

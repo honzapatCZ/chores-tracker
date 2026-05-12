@@ -15,7 +15,7 @@ class View
             self::initTwig();
         }
 
-        // globaly variables
+        // Global variables
         $data['currentUser'] = isset($_SESSION['user']) ? $_SESSION['user'] : null;
         $data['isLoggedIn'] = isset($_SESSION['user_id']);
         $data['flashMessages'] = self::getFlashMessages();

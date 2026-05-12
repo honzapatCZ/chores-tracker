@@ -47,18 +47,18 @@ class CompletedState implements ChoreStateInterface
     /**
      * Zpracuje dokončení úkolu.
      */
-    public function complete($userChoreId)
+    public function complete($choreAssignmentId)
     {
-        // Již je dokončeno, nic se neděje
+        // Already completed, do nothing
         return false;
     }
 
     /**
      * Zpracuje odmítnutí úkolu.
      */
-    public function reject($userChoreId)
+    public function reject($choreAssignmentId)
     {
-        // Nelze odmítnout již dokončený úkol
+        // Cannot reject an already completed chore
         return false;
     }
 

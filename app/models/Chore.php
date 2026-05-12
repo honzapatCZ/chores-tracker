@@ -3,7 +3,7 @@ namespace App\Models;
 
 /**
  * Model for chores - business logic.
- * Data access is via ChoreRepository and UserChoreRepository.
+ * Data access is via ChoreRepository and ChoreAssignmentRepository.
  */
 class Chore
 {
@@ -101,13 +101,34 @@ class Chore
     /**
      * Setters with type hints.
      */
-    public function setTitle(string $title): void { $this->title = $title; }
-    public function setDescription(string $description): void { $this->description = $description; }
-    public function setPoints(int $points): void { $this->points = $points; }
-    public function setCategoryId(?int $categoryId): void { $this->category_id = $categoryId; }
-    public function setFrequency(string $frequency): void { $this->frequency = $frequency; }
-    public function setEstimatedTime(int $time): void { $this->estimated_time = $time; }
-    public function setIsActive(int $active): void { $this->is_active = $active; }
+    public function setTitle(string $title): void
+    {
+        $this->title = $title;
+    }
+    public function setDescription(string $description): void
+    {
+        $this->description = $description;
+    }
+    public function setPoints(int $points): void
+    {
+        $this->points = $points;
+    }
+    public function setCategoryId(?int $categoryId): void
+    {
+        $this->category_id = $categoryId;
+    }
+    public function setFrequency(string $frequency): void
+    {
+        $this->frequency = $frequency;
+    }
+    public function setEstimatedTime(int $time): void
+    {
+        $this->estimated_time = $time;
+    }
+    public function setIsActive(int $active): void
+    {
+        $this->is_active = $active;
+    }
 
     /**
      * Gets data as array for view.

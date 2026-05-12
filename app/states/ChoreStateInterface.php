@@ -30,12 +30,12 @@ interface ChoreStateInterface
     /**
      * Zpracuje dokončení úkolu.
      */
-    public function complete($userChoreId);
+    public function complete($choreAssignmentId);
 
     /**
      * Zpracuje odmítnutí úkolu.
      */
-    public function reject($userChoreId);
+    public function reject($choreAssignmentId);
 
     /**
      * Vrací CSS třídu pro stylování stavu.

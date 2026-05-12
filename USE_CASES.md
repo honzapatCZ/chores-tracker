@@ -9,15 +9,15 @@ Tento dokument obsahuje detailní specifikaci případů užití (Use Cases) pro
 **Souhrn:** Přístup do chráněné části aplikace.
 
 ### Hlavní scénář:
-1. Uživatel je na stránce "Přihlášení".
+1. Uživatel je na stránce „Přihlášení".
 2. Uživatel zadá svůj e-mail a heslo do formuláře.
 3. Uživatel může kliknout na ikonu oka pro **přepnutí viditelnosti hesla**.
-4. Uživatel klikne na tlačítko "Přihlásit se".
+4. Uživatel klikne na tlačítko „Přihlásit se".
 5. Systém ověří údaje v databázi a vytvoří aktivní relaci (session).
 6. Systém přesměruje uživatele na Dashboard.
 
 ### Alternativní scénáře:
-- **A1: Neplatné údaje** (Krok 5): Systém zobrazí chybovou zprávu "Neplatné přihlašovací údaje" a vrátí uživatele na formulář.
+- **A1: Neplatné údaje** (Krok 5): Systém zobrazí chybovou zprávu „Neplatné přihlašovací údaje" a vrátí uživatele na formulář.
 - **A2: Chybějící pole** (Krok 4): Systém upozorní na nevyplněná povinná pole před odesláním.
 
 ---
@@ -27,14 +27,14 @@ Tento dokument obsahuje detailní specifikaci případů užití (Use Cases) pro
 **Souhrn:** Uživatel si přiřadí úkol k řešení.
 
 ### Hlavní scénář:
-1. Uživatel je na stránce "Seznam úkolů".
+1. Uživatel je na stránce „Seznam úkolů" nebo v detailu úkolu.
 2. Uživatel vyhledá nebo vybere dostupný úkol.
-3. Uživatel klikne na ikonu "+" (Vzít úkol) u dané karty úkolu.
+3. Uživatel klikne na tlačítko „Vzít úkol".
 4. Systém vytvoří záznam v tabulce `user_chores` se stavem `in_progress`.
-5. Systém zobrazí potvrzení a úkol se přesune do "Moje úkoly".
+5. Systém zobrazí potvrzení a úkol se přesune do „Moje úkoly".
 
 ### Alternativní scénáře:
-- **A1: Úkol již přiřazen** (Krok 4): Systém detekuje existující aktivní přiřazení a zobrazí varování "Tento úkol již máte rozpracovaný".
+- **A1: Úkol již přiřazen** (Krok 4): Systém detekuje existující aktivní přiřazení a zobrazí varování „Tento úkol již máte rozpracovaný".
 - **A2: Úkol je neaktivní**: Pokud úkol přestal být aktivní mezi načtením stránky a kliknutím, systém nahlásí chybu.
 
 ---
@@ -44,16 +44,15 @@ Tento dokument obsahuje detailní specifikaci případů užití (Use Cases) pro
 **Souhrn:** Potvrzení hotové práce a zisk bodů.
 
 ### Hlavní scénář:
-1. Uživatel je na stránce "Moje úkoly".
-2. Uživatel klikne u vybraného úkolu na ikonu fajfky (Dokončit).
-3. Systém zobrazí potvrzovací dialog (modální okno).
-4. Uživatel v dialogu klikne na tlačítko "Ano, dokončit".
-5. Systém skrze model `UserChore` a jeho **aktuální stav (State pattern)** ověří, zda je přechod do stavu `completed` povolen.
-6. Pokud je přechod povolen, systém změní stav na `completed` a automaticky přičte body k profilu uživatele.
+1. Uživatel je v detailu úkolu nebo na stránce „Moje úkoly".
+2. Uživatel klikne na tlačítko „Dokončit".
+3. Systém skrze model `ChoreAssignment` a jeho **aktuální stav (State pattern)** ověří, zda je přechod do stavu `completed` povolen.
+4. Pokud je přechod povolen, systém změní stav na `completed` a automaticky přičte body k profilu uživatele.
+5. Systém zobrazí potvrzovací flash zprávu s počtem získaných bodů.
 
 ### Alternativní scénáře:
-- **A1: Automatické přiřazení**: Pokud uživatel klikne na "Dokončit" přímo v globálním seznamu úkolů, systém provede implicitní "Vzetí úkolu" a okamžitě jej dokončí.
-- **A2: Neplatný stav** (Krok 5): Pokud se stav úkolu v databázi již změnil, State pattern zamezí připsání bodů.
+- **A1: Automatické přiřazení**: Pokud uživatel klikne na „Dokončit" v seznamu úkolů bez předchozího přiřazení, systém provede implicitní „Vzetí úkolu" a okamžitě jej dokončí.
+- **A2: Neplatný stav** (Krok 3): Pokud se stav úkolu v databázi již změnil, State pattern zamezí připsání bodů a zobrazí chybovou zprávu.
 
 ---
 
@@ -62,13 +61,14 @@ Tento dokument obsahuje detailní specifikaci případů užití (Use Cases) pro
 **Souhrn:** Čerpání bodů za výhody.
 
 ### Hlavní scénář:
-1. Uživatel je na stránce "Odměny".
-2. Uživatel si vybere odměnu v katalogu.
-3. Uživatel klikne na tlačítko "Koupit" u dané odměny.
-4. Systém ověří stav bodů, odečte příslušnou částku a potvrdí nákup v UI.
+1. Uživatel je na stránce „Odměny".
+2. Uživatel si vybere odměnu v katalogu a klikne na „Detail".
+3. Uživatel na stránce detailu odměny klikne na tlačítko „Koupit".
+4. Systém ověří stav bodů, odečte příslušnou částku a zobrazí potvrzení nákupu.
 
 ### Alternativní scénáře:
-- **A1: Nedostatek bodů** (Krok 4): Systém zjistí, že uživatel nemá dostatek bodů, nákup zamítne a zobrazí zprávu "Nedostatek bodů".
+- **A1: Nedostatek bodů** (Krok 4): Systém zjistí, že uživatel nemá dostatek bodů, nákup zamítne a zobrazí zprávu „Nedostatek bodů".
+- **A2: Odměna není aktivní**: Neaktivní odměny nejsou zobrazeny v katalogu a nelze je zakoupit.
 
 ---
 
@@ -77,15 +77,18 @@ Tento dokument obsahuje detailní specifikaci případů užití (Use Cases) pro
 **Souhrn:** CRUD operace nad katalogem úkolů.
 
 ### Hlavní scénář:
-1. Manager je na stránce "Správa úkolů".
-2. Manager klikne na "Vytvořit úkol".
-3. Manager vyplní formulář (využívá **CKEditor** pro formátovaný popis).
-4. Manager klikne na tlačítko "Uložit".
-5. Systém uloží data a provede přesměrování.
+1. Manager je na stránce „Seznam úkolů".
+2. Manager klikne na tlačítko „Vytvořit úkol".
+3. Manager vyplní formulář (název, popis s využitím **CKEditor**, body, kategorii, frekvenci, odhadovaný čas).
+4. Manager může zadat novou kategorii přímo do textového pole „Nebo napište novou..." bez nutnosti předchozí správy kategorií.
+5. Manager klikne na tlačítko „Vytvořit úkol".
+6. Systém uloží data a přesměruje na detail nového úkolu.
 
 ### Alternativní scénáře:
 - **A1: Nevalidní data** (Krok 3): Manager zapomene vyplnit název. Systém zobrazí validaci a pole označí červeně.
-- **A2: Mazání úkolu**: Manager v detailu úkolu klikne na "Smazat". Systém vyvolá potvrzení a po schválení úkol odstraní nebo deaktivuje.
+- **A2: Úprava úkolu**: Manager klikne na „Upravit" v detailu úkolu, změní data a uloží. Systém aktualizuje záznam.
+- **A3: Mazání úkolu**: Manager v editačním formuláři klikne na „Smazat úkol" v sekci „Nebezpečná zóna". Po potvrzení systém úkol trvale odstraní.
+- **A4: Deaktivace úkolu**: Manager v detailu úkolu klikne na „Deaktivovat". Systém změní příznak `is_active` a úkol se přestane zobrazovat běžným uživatelům. Manageři mohou vidět neaktivní úkoly přes filtr „Zobrazit neaktivní".
 
 ---
 
@@ -94,15 +97,22 @@ Tento dokument obsahuje detailní specifikaci případů užití (Use Cases) pro
 **Souhrn:** Administrace přístupů a rolí.
 
 ### Hlavní scénář:
-1. Administrator je na stránce "Správa uživatelů".
-2. Administrator vybere uživatele a klikne na "Upravit".
-3. Administrator zadá nové údaje (e-mail, role, status).
-4. Administrator klikne na "Uložit uživatele".
+1. Administrator je na stránce „Správa uživatelů" (`/admin/users`).
+2. Administrator vidí seznam všech uživatelů.
+3. Administrator může změnit roli uživatele (User, Manager, Admin).
+4. Administrator může deaktivovat/aktivovat uživatele.
+5. Systém uloží změny a zobrazí potvrzení.
+
+### Alternativní scénáře:
+- **A1: Změna vlastní role**: Systém neumožní administrátorovi změnit vlastní roli nebo se deaktivovat.
+2. Administrator vybere uživatele a klikne na „Upravit".
+3. Administrator zadá nové údaje (e-mail, role, status aktivity).
+4. Administrator klikne na „Uložit uživatele".
 5. Systém aktualizuje záznam v databázi.
 
 ### Alternativní scénáře:
-- **A1: Smazání sebe sama**: Administrator se pokusí smazat svůj vlastní účet. Systém zobrazí chybu "Nemůžete smazat svůj vlastní účet".
-- **A2: Reset hesla**: Administrator klikne na "Reset hesla" u uživatele. Systém vygeneruje nové heslo nebo zašle odkaz.
+- **A1: Smazání sebe sama**: Administrator se pokusí smazat svůj vlastní účet. Systém zobrazí chybu „Nemůžete smazat svůj vlastní účet".
+- **A2: Deaktivace uživatele**: Administrator přepne příznak `is_active`. Deaktivovaný uživatel se nemůže přihlásit.
 
 ---
 
@@ -111,23 +121,25 @@ Tento dokument obsahuje detailní specifikaci případů užití (Use Cases) pro
 **Souhrn:** Rychlé nalezení konkrétních úkolů.
 
 ### Hlavní scénář:
-1. Uživatel je na stránce "Seznam úkolů".
-2. Uživatel zadá text do pole "Hledat" nebo vybere možnost v poli "Kategorie".
-3. Systém automaticky (nebo po kliknutí na "Filtrovat") aktualizuje seznam úkolů.
+1. Uživatel je na stránce „Seznam úkolů".
+2. Uživatel zadá text do pole „Hledat" nebo vybere hodnotu v poli „Kategorie".
+3. Uživatel klikne na tlačítko „Filtrovat".
+4. Systém aplikuje všechny filtry najednou a zobrazí odpovídající seznam úkolů.
 
 ### Alternativní scénáře:
-- **A1: Žádné výsledky**: Po aplikaci filtru systém zobrazí text "Žádné úkoly nenalezeny" a nabídne tlačítko pro zrušení filtrů.
+- **A1: Žádné výsledky**: Po aplikaci filtru systém zobrazí text „Žádné úkoly nenalezeny" a nabídne tlačítko pro zrušení filtrů.
+- **A2: Zobrazení neaktivních (Manager+)**: Manager zaškrtne volbu „Zobrazit neaktivní" a systém zahrne do výsledků i deaktivované úkoly.
 
 ---
 
 ## UC-008: Real-time Leaderboard
 **Aktor:** Všichni  
-**Souhrn:** Sledování změn v pořadí.
+**Souhrn:** Sledování změn v pořadí uživatelů.
 
 ### Hlavní scénář:
-1. Uživatel je na stránce "Žebříček".
-2. Systém naváže **SSE (Server-Sent Events) spojení**.
-3. Při jakékoliv aktivitě v systému (splnění úkolu jiným uživatelem) se řádek v tabulce animovaně aktualizuje bez refreshu stránky.
+1. Uživatel je na stránce „Žebříček".
+2. Systém naváže **SSE (Server-Sent Events) spojení** na endpoint `/api/sse`.
+3. Při jakékoliv aktivitě v systému (splnění úkolu jiným uživatelem) se žebříček animovaně aktualizuje bez refreshe stránky.
 
 ---
 
@@ -136,10 +148,11 @@ Tento dokument obsahuje detailní specifikaci případů užití (Use Cases) pro
 **Souhrn:** Správa osobních nastavení.
 
 ### Hlavní scénář:
-1. Uživatel je na stránce "Můj profil".
+1. Uživatel je na stránce „Můj profil" (`/profile`).
 2. Uživatel může **nahrát profilový obrázek** (automatické oříznutí a smazání starého).
 3. Uživatel zadá nové osobní údaje nebo změní heslo (vyžaduje stávající heslo).
-4. Uživatel klikne na tlačítko "Uložit změny".
+4. Uživatel klikne na tlačítko „Uložit změny".
+5. Systém aktualizuje záznam a zobrazí potvrzovací zprávu.
 
 ---
 
@@ -148,20 +161,24 @@ Tento dokument obsahuje detailní specifikaci případů užití (Use Cases) pro
 **Souhrn:** Bezpečné ukončení relace.
 
 ### Hlavní scénář:
-1. Uživatel klikne v navigaci na odkaz "Odhlásit se".
-2. Systém vyvolá **potvrzovací dialog "Opravdu se chcete odhlásit?"**.
-3. Po potvrzení je session zničena.
+1. Uživatel klikne v navigaci na odkaz „Odhlásit se".
+2. Systém zničí aktivní session.
+3. Systém přesměruje uživatele na přihlašovací stránku.
 
 ---
 
-## UC-011: Prohlížení historie úkolů
+## UC-011: Prohlížení Moje úkoly
 **Aktor:** Uživatel  
-**Souhrn:** Přehled minulé aktivity.
+**Souhrn:** Přehled přiřazených a dokončených úkolů.
 
 ### Hlavní scénář:
-1. Uživatel je na stránce "Moje úkoly".
-2. Uživatel klikne na přepínač **"Zobrazit jako časovou osu"**.
-3. Layout tabulky se přepne na vertikální Timeline s barevnými indikátory stavu.
+1. Uživatel je na stránce „Moje úkoly" (`/chores/my`).
+2. Stránka zobrazí statistiky (průběh plnění, získané body, potenciální body).
+3. Uživatel může filtrovat seznam pomocí rozbalovacího menu na „Probíhající" nebo „Dokončené".
+4. Uživatel vidí karty s přiřazenými úkoly včetně tlačítek „Dokončit" a „Odmítnout".
+
+### Alternativní scénáře:
+- **A1: Odmítnutí úkolu**: Uživatel klikne na „Odmítnout". Systém změní stav přiřazení na `rejected` a úkol se přesune z aktivního seznamu.
 
 ---
 
@@ -170,11 +187,14 @@ Tento dokument obsahuje detailní specifikaci případů užití (Use Cases) pro
 **Souhrn:** Definování odměn pro uživatele.
 
 ### Hlavní scénář:
-1. Manager je na stránce "Správa odměn".
-2. Manager klikne na tlačítko "Nová odměna".
+1. Manager je na stránce „Správa odměn" (`/admin/rewards`).
+2. Manager klikne na tlačítko „Nová odměna".
 3. Manager zadá název odměny a cenu v bodech.
-4. Manager klikne na "Vytvořit odměnu".
-5. Systém uloží odměnu do databáze.
+4. Manager klikne na „Vytvořit odměnu".
+5. Systém uloží odměnu do databáze a odměna se zobrazí v katalogu pro uživatele.
+
+### Alternativní scénáře:
+- **A1: Deaktivace odměny**: Manager klikne na „Deaktivovat" u existující odměny. Neaktivní odměny se nezobrazují uživatelům.
 
 ---
 
@@ -182,10 +202,10 @@ Tento dokument obsahuje detailní specifikaci případů užití (Use Cases) pro
 
 Kromě hlavních případů užití obsahuje aplikace tyto interaktivní elementy:
 - **Přepínač Dark Mode**: V pravém horním rohu navigace je ikona slunce/měsíce, která ukládá preferenci motivu do `localStorage`.
-- **Tlačítko "Nahoru"**: Při skrolování dolů se objeví plovoucí tlačítko pro rychlý návrat na začátek stránky.
+- **Tlačítko „Nahoru"**: Při skrolování dolů se objeví plovoucí tlačítko pro rychlý návrat na začátek stránky.
 - **Rychlé akce na Dashboardu**: Dlaždice s přímými odkazy na nejdůležitější sekce.
 - **Dynamické Flash zprávy**: Notifikace, které se po 5 sekundách automaticky schovají.
-- **Počítadlo znaků**: U polí s limitem délky (např. popis úkolu) se v reálném čase zobrazuje počet napsaných znaků.
+- **CSRF ochrana**: Všechny formuláře a AJAX požadavky jsou chráněny CSRF tokenem.
 
 ---
 
@@ -197,6 +217,7 @@ Kromě hlavních případů užití obsahuje aplikace tyto interaktivní element
 | Alternativní scénář | Alternative Flow | - |
 | Uživatel | User | `User` |
 | Úkol | Chore | `Chore` |
+| Přiřazený úkol | Assigned Chore | `ChoreAssignment` |
 | Odměna | Reward | `Reward` |
 | Žebříček | Leaderboard | `Leaderboard` |
-| Časová osa | Timeline | - |
+| Kategorie | Category | `Category` |

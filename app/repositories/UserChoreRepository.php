@@ -2,15 +2,15 @@
 namespace App\Repositories;
 
 use App\Core\Database;
-use App\Models\UserChore;
+use App\Models\ChoreAssignment;
 
 /**
  * Repository for user chores (assignments).
  * Handles all data access for user chore assignments.
  * 
- * @implements IRepository<UserChore>
+ * @implements IRepository<ChoreAssignment>
  */
-class UserChoreRepository implements IRepository
+class ChoreAssignmentRepository implements IRepository
 {
     private Database $db;
 
@@ -22,7 +22,7 @@ class UserChoreRepository implements IRepository
     /**
      * Finds a user chore by ID.
      */
-    public function find(int $id): ?UserChore
+    public function find(int $id): ?ChoreAssignment
     {
         $data = $this->db->fetch(
             'SELECT uc.*, c.title, c.description, c.points, cat.name as category_name 
@@ -32,39 +32,39 @@ class UserChoreRepository implements IRepository
              WHERE uc.id = ?',
             [$id]
         );
-        return $data ? new UserChore($data) : null;
+        return $data ? new ChoreAssignment($data) : null;
     }
 
     /**
      * Gets all user chores.
      *
      * @param array<string, mixed> $filters
-     * @return array<int, UserChore>
+     * @return array<int, ChoreAssignment>
      */
     public function getAll(array $filters = []): array
     {
         $results = $this->db->fetchAll('SELECT * FROM user_chores ORDER BY assigned_at DESC');
-        return array_map(function($data) {
-            return new UserChore($data);
+        return array_map(function ($data) {
+            return new ChoreAssignment($data);
         }, $results);
     }
 
     /**
      * Creates a new user chore.
      */
-    public function create(object $userChore): int
+    public function create(object $choreAssignment): int
     {
-        $data = $userChore->toArray();
+        $data = $choreAssignment->toArray();
         return $this->db->insert('user_chores', $data);
     }
 
     /**
      * Updates a user chore.
      */
-    public function update(object $userChore): bool
+    public function update(object $choreAssignment): bool
     {
-        $data = $userChore->toArray();
-        return $this->db->update('user_chores', $data, 'id = :id', ['id' => $userChore->id]);
+        $data = $choreAssignment->toArray();
+        return $this->db->update('user_chores', $data, 'id = :id', ['id' => $choreAssignment->id]);
     }
 
     /**
@@ -78,9 +78,9 @@ class UserChoreRepository implements IRepository
     /**
      * Gets user chores for a user.
      *
-     * @return array<int, UserChore>
+     * @return array<int, ChoreAssignment>
      */
-    public function getUserChores(int $userId, ?string $status = null): array
+    public function getChoreAssignments(int $userId, ?string $status = null): array
     {
         if ($status) {
             $result = $this->db->fetchAll(
@@ -103,8 +103,8 @@ class UserChoreRepository implements IRepository
                 [$userId]
             );
         }
-        return array_map(function($data) {
-            return new UserChore($data);
+        return array_map(function ($data) {
+            return new ChoreAssignment($data);
         }, $result);
     }
 
@@ -123,24 +123,24 @@ class UserChoreRepository implements IRepository
     /**
      * Completes a user chore.
      */
-    public function complete(int $userChoreId): bool
+    public function complete(int $choreAssignmentId): bool
     {
         $data = [
             'status' => 'completed',
             'completed_at' => date('Y-m-d H:i:s')
         ];
-        return (bool) $this->db->update('user_chores', $data, 'id = :id', ['id' => $userChoreId]);
+        return (bool) $this->db->update('user_chores', $data, 'id = :id', ['id' => $choreAssignmentId]);
     }
 
     /**
      * Rejects a user chore.
      */
-    public function reject(int $userChoreId): bool
+    public function reject(int $choreAssignmentId): bool
     {
         $data = [
             'status' => 'rejected'
         ];
-        return (bool) $this->db->update('user_chores', $data, 'id = :id', ['id' => $userChoreId]);
+        return (bool) $this->db->update('user_chores', $data, 'id = :id', ['id' => $choreAssignmentId]);
     }
 
     /**
@@ -166,24 +166,24 @@ class UserChoreRepository implements IRepository
             'SELECT status, COUNT(*) as count FROM user_chores WHERE user_id = ? GROUP BY status',
             [$userId]
         );
-        
+
         $counts = [
             'in_progress' => 0,
             'completed' => 0,
             'rejected' => 0
         ];
-        
+
         foreach ($result ?? [] as $row) {
             $counts[$row['status']] = (int) $row['count'];
         }
-        
+
         return $counts;
     }
 
     /**
      * Gets assignment for a chore and user.
      */
-    public function getAssignment(int $choreId, int $userId, ?string $status = null): ?UserChore
+    public function getAssignment(int $choreId, int $userId, ?string $status = null): ?ChoreAssignment
     {
         $query = "SELECT uc.*, c.title, c.description, c.points, cat.name as category_name
                   FROM user_chores uc
@@ -200,7 +200,7 @@ class UserChoreRepository implements IRepository
         $query .= " ORDER BY uc.assigned_at DESC LIMIT 1";
 
         $result = $this->db->fetch($query, $params);
-        return $result ? new UserChore($result) : null;
+        return $result ? new ChoreAssignment($result) : null;
     }
 
     /**
@@ -282,7 +282,7 @@ class UserChoreRepository implements IRepository
     /**
      * Gets completed assignments for a chore.
      *
-     * @return array<int, UserChore>
+     * @return array<int, ChoreAssignment>
      */
     public function getCompletedAssignments(int $choreId): array
     {
@@ -295,15 +295,15 @@ class UserChoreRepository implements IRepository
             ORDER BY uc.completed_at DESC
         ", [$choreId]);
 
-        return array_map(function($data) {
-            return new UserChore($data);
+        return array_map(function ($data) {
+            return new ChoreAssignment($data);
         }, $results);
     }
 
     /**
      * Gets chore activity (all assignments).
      *
-     * @return array<int, UserChore>
+     * @return array<int, ChoreAssignment>
      */
     public function getChoreActivity(int $choreId): array
     {
@@ -315,8 +315,8 @@ class UserChoreRepository implements IRepository
             ORDER BY uc.assigned_at DESC
         ", [$choreId]);
 
-        return array_map(function($data) {
-            return new UserChore($data);
+        return array_map(function ($data) {
+            return new ChoreAssignment($data);
         }, $results);
     }
 

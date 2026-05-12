@@ -82,7 +82,7 @@ class RewardController extends Controller
             exit;
         }
 
-        // Zkontrolujeme body
+        // Check points
         $user = $this->userRepository->find($userId);
 
         if ($user->points < $reward->cost_points) {
@@ -91,11 +91,11 @@ class RewardController extends Controller
             exit;
         }
 
-        // Proveďeme transakci - odečteme body
+        // Perform transaction - deduct points
         $this->db->beginTransaction();
         
         try {
-            // Odečteme body
+            // Deduct points
             $newPoints = $user->points - $reward->cost_points;
             $user->setPoints($newPoints);
             $this->userRepository->update($user);
@@ -135,7 +135,7 @@ class RewardController extends Controller
                 'created_by' => $_SESSION['user_id']
             ];
 
-            // validace
+            // validation
             if (empty($data['title'])) {
                 View::addFlashMessage('danger', 'Název odměny je povinný.');
                 header('Location: /rewards/create');
@@ -190,7 +190,7 @@ class RewardController extends Controller
                 'cost_points' => intval($_POST['cost_points'] ?? 0)
             ];
 
-            // validace
+            // validation
             if (empty($data['title'])) {
                 View::addFlashMessage('danger', 'Název odměny je povinný.');
                 header('Location: /rewards/' . $rewardId . '/edit');

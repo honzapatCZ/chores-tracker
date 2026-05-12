@@ -11,7 +11,7 @@ class Controller
         $this->db = Database::getInstance();
         $this->config = include('../config/config.php');
 
-        // csrf vec
+        // CSRF token
         if (!isset($_SESSION['csrf_token'])) {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         }
@@ -66,7 +66,7 @@ class Controller
             return ['error' => 'Nepovolený typ souboru.'];
         }
 
-        // uniq jmeno
+        // Unique filename
         $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
         $filename = uniqid() . '_' . time() . '.' . $extension;
         $uploadPath = $this->config['upload_dir'] . '/' . $filename;

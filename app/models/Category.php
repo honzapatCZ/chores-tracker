@@ -23,13 +23,13 @@ class Category
         $this->created_at = $data['created_at'] ?? null;
     }
 
-    // Getters (for backward compatibility)
+    // Getters
     public function getId(): ?int { return $this->id; }
     public function getName(): string { return $this->name; }
     public function getColor(): string { return $this->color; }
     public function getCreatedAt(): ?string { return $this->created_at; }
 
-    // Setters with type hints
+    // Setters
     public function setName(string $name): void { $this->name = $name; }
     public function setColor(string $color): void { $this->color = $color; }
 
