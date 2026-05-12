@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        php-version: ['8.1', '8.2', '8.3']
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ matrix.php-version }}
+        extensions: mbstring, pdo, pdo_mysql
+        coverage: none
+    
+    - name: Validate composer.json
+      run: composer validate --strict
+    
+    - name: Install dependencies
+      run: composer install --prefer-dist --no-progress --no-suggest
+    
+    - name: Check PHP syntax
+      run: find app -name "*.php" -print0 | xargs -0 -n1 php -l
+    
+    - name: Run code style check
+      run: |
+        composer require --dev squizlabs/php_codesniffer
+        vendor/bin/phpcs --standard=PSR12 app/
+    
+    - name: Run static analysis
+      run: |
+        composer require --dev phpstan/phpstan
+        vendor/bin/phpstan analyse app --level=5
+
+  docker:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
+    
+    - name: Build Docker image
+      run: docker-compose build
+    
+    - name: Start containers
+      run: docker-compose up -d
+    
+    - name: Wait for services
+      run: sleep 30
+    
+    - name: Check web service
+      run: |
+        curl -f http://localhost:8082 || exit 1
+    
+    - name: Check database connection
+      run: |
+        docker-compose exec -T mysql mysql -u root -puser_password -e "SELECT 1"
+    
+    - name: View logs
+      if: failure()
+      run: docker-compose logs

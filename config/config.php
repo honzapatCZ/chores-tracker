@@ -26,6 +26,6 @@ return [
 
     // Features
     'enable_sse' => true,
-    'enable_api' => true,
+    'enable_api' => false,
     'points_multiplier' => 1.0,
 ];

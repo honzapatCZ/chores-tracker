@@ -1,0 +1,20 @@
+blank_issues_enabled: true
+issue_templates:
+  - 
+    name: Bug Report
+    about: Create a report to help us improve
+    title: '[BUG] '
+    labels: ['bug']
+    assignees: ''
+  - 
+    name: Feature Request
+    about: Suggest an idea for this project
+    title: '[FEATURE] '
+    labels: ['enhancement']
+    assignees: ''
+  - 
+    name: Question
+    about: Ask a question about the project
+    title: '[QUESTION] '
+    labels: ['question']
+    assignees: ''

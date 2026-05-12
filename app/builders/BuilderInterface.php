@@ -1,20 +1,26 @@
 <?php
+
 namespace App\Builders;
 
 /**
- * Builder Interface
+ * BuilderInterface
  * 
- * Defines the contract for builder classes.
- * 
- * @package App\Builders
- * @version 1.0
+ * Interface for builder classes implementing the Builder Pattern.
+ * Defines the contract for building complex objects step by step.
  */
 interface BuilderInterface
 {
     /**
-     * Builds and returns the final object.
+     * Build and return the final object
      * 
      * @return mixed The built object
      */
     public function build();
+
+    /**
+     * Reset the builder to initial state
+     * 
+     * @return self
+     */
+    public function reset();
 }

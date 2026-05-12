@@ -1,56 +1,24 @@
 <?php
+
 namespace App\Builders;
 
 /**
- * Chore Filter Builder - builds filter arrays for chore queries
+ * ChoreFilterBuilder
  * 
- * Provides a fluent interface for building complex filter arrays
- * that can be passed to ChoreRepository::getAll().
- * 
- * @package App\Builders
- * @version 1.0
+ * Builder Pattern implementation for chore filter arrays.
+ * Provides fluent interface for building complex filter conditions.
  */
 class ChoreFilterBuilder implements BuilderInterface
 {
     /**
-     * Search term for title and description
-     * 
-     * @var string
+     * @var array Filter conditions
      */
-    private string $search = '';
+    private array $filters = [];
 
     /**
-     * Category ID filter
+     * Create a new builder instance
      * 
-     * @var int
-     */
-    private int $categoryId = 0;
-
-    /**
-     * Include inactive chores
-     * 
-     * @var bool
-     */
-    private bool $includeInactive = false;
-
-    /**
-     * Limit for pagination
-     * 
-     * @var int|null
-     */
-    private ?int $limit = null;
-
-    /**
-     * Offset for pagination
-     * 
-     * @var int|null
-     */
-    private ?int $offset = null;
-
-    /**
-     * Creates a new builder instance.
-     * 
-     * @return self The builder instance
+     * @return self
      */
     public static function create(): self
     {
@@ -58,109 +26,93 @@ class ChoreFilterBuilder implements BuilderInterface
     }
 
     /**
-     * Sets the search term.
+     * Add search filter
      * 
-     * @param string $search The search term
-     * @return self The builder instance for chaining
+     * @param string $search Search term for title/description
+     * @return self
      */
     public function withSearch(string $search): self
     {
-        $this->search = $search;
+        if (!empty($search)) {
+            $this->filters['search'] = $search;
+        }
         return $this;
     }
 
     /**
-     * Sets the category ID filter.
+     * Add category filter
      * 
-     * @param int $categoryId The category ID
-     * @return self The builder instance for chaining
+     * @param int $categoryId Category ID
+     * @return self
      */
     public function withCategory(int $categoryId): self
     {
-        $this->categoryId = $categoryId;
+        if ($categoryId > 0) {
+            $this->filters['category_id'] = $categoryId;
+        }
         return $this;
     }
 
     /**
-     * Sets whether to include inactive chores.
+     * Add inactive filter
      * 
-     * @param bool $includeInactive Whether to include inactive chores
-     * @return self The builder instance for chaining
+     * @param bool $showInactive Whether to show inactive chores
+     * @return self
      */
-    public function withInactive(bool $includeInactive): self
+    public function withInactive(bool $showInactive): self
     {
-        $this->includeInactive = $includeInactive;
+        if (!$showInactive) {
+            $this->filters['is_active'] = true;
+        }
         return $this;
     }
 
     /**
-     * Sets the limit for pagination.
+     * Add limit filter
      * 
-     * @param int $limit The limit
-     * @return self The builder instance for chaining
+     * @param int $limit Maximum number of results
+     * @return self
      */
     public function withLimit(int $limit): self
     {
-        $this->limit = $limit;
+        if ($limit > 0) {
+            $this->filters['limit'] = $limit;
+        }
         return $this;
     }
 
     /**
-     * Sets the offset for pagination.
+     * Add offset filter
      * 
-     * @param int $offset The offset
-     * @return self The builder instance for chaining
+     * @param int $offset Number of results to skip
+     * @return self
      */
     public function withOffset(int $offset): self
     {
-        $this->offset = $offset;
+        if ($offset >= 0) {
+            $this->filters['offset'] = $offset;
+        }
         return $this;
     }
 
     /**
-     * Builds and returns the filter array.
+     * Build and return the filter array
      * 
-     * @return array<string, mixed> The filter array
+     * @return array Complete filter conditions
      */
     public function build(): array
     {
-        $filters = [];
-
-        if ($this->search !== '') {
-            $filters['search'] = $this->search;
-        }
-
-        if ($this->categoryId > 0) {
-            $filters['category_id'] = $this->categoryId;
-        }
-
-        if ($this->includeInactive) {
-            $filters['include_inactive'] = true;
-        }
-
-        if ($this->limit !== null) {
-            $filters['limit'] = $this->limit;
-        }
-
-        if ($this->offset !== null) {
-            $filters['offset'] = $this->offset;
-        }
-
-        return $filters;
+        return $this->filters;
     }
 
     /**
-     * Resets the builder to its initial state.
+     * Reset the builder to initial state
      * 
-     * @return self The builder instance for chaining
+     * @return self
      */
     public function reset(): self
     {
-        $this->search = '';
-        $this->categoryId = 0;
-        $this->includeInactive = false;
-        $this->limit = null;
-        $this->offset = null;
+        $this->filters = [];
         return $this;
     }
 }

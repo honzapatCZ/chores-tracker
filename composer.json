@@ -9,7 +9,8 @@
         "ext-json": "*"
     },
     "require-dev": {
-        "filp/whoops": "^2.14"
+        "filp/whoops": "^2.14",
+        "phpdocumentor/phpdocumentor": "^3.0"
     },
     "autoload": {
         "psr-4": {

@@ -5,8 +5,22 @@ use App\Core\Controller;
 use App\Core\View;
 use App\Core\Auth;
 
+/**
+ * AuthController
+ *
+ * Handles authentication operations including login, logout, and registration.
+ * Extends base Controller for CSRF protection and input sanitization.
+ */
 class AuthController extends Controller
 {
+    /**
+     * Display login page
+     *
+     * Redirects to dashboard if user is already logged in.
+     * Renders login form with CSRF token.
+     *
+     * @return void
+     */
     public function loginPage()
     {
         if (isset($_SESSION['user_id'])) {
@@ -19,6 +33,14 @@ class AuthController extends Controller
         ]);
     }
 
+    /**
+     * Process login form submission
+     *
+     * Validates CSRF token, sanitizes input, and authenticates user.
+     * On success, redirects to dashboard. On failure, shows error message.
+     *
+     * @return void
+     */
     public function login()
     {
         if (!$this->validateCsrfToken()) {
@@ -48,7 +70,13 @@ class AuthController extends Controller
     }
 
 
-
+    /**
+     * Process logout request
+     *
+     * Destroys user session and redirects to homepage.
+     *
+     * @return void
+     */
     public function logout()
     {
         Auth::logout();

@@ -45,7 +45,6 @@ $container->bind(\App\Controllers\UserController::class);
 $container->bind(\App\Controllers\AdminController::class);
 $container->bind(\App\Controllers\RewardController::class);
 $container->bind(\App\Controllers\LeaderboardController::class);
-$container->bind(\App\Controllers\ApiController::class);
 $container->bind(\App\Controllers\SseController::class);
 $container->bind(\App\Controllers\DashboardController::class);
 
