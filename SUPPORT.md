@@ -31,17 +31,17 @@ If you're new to Chores Tracker, start with:
 docker ps
 
 # View logs
-docker-compose logs
+docker compose logs
 
 # Restart containers
-docker-compose down
-docker-compose up -d
+docker compose down
+docker compose up -d
 ```
 
 **Problem**: Database connection errors
 ```bash
 # Check database container
-docker-compose exec mysql mysql -u root -p chores_tracker
+docker compose exec mysql mysql -u root -p chores_tracker
 
 # Verify database exists
 SHOW DATABASES;
@@ -61,7 +61,7 @@ chmod -R 755 public/uploads
 - Verify email and password are correct
 - Check database has user records
 - Clear browser cookies and cache
-- Check PHP error logs: `docker-compose logs web`
+- Check PHP error logs: `docker compose logs web`
 
 **Problem**: Tasks not saving
 - Check database connection
@@ -111,19 +111,19 @@ chmod -R 755 public/uploads
 
 3. **Start Docker containers**
    ```bash
-   docker-compose up -d
+   docker compose up -d
    ```
 
 4. **Initialize database**
    ```bash
    # Import database schema
-   docker-compose exec mysql mysql -u root -p chores_tracker < sql/database.sql
+   docker compose exec mysql mysql -u root -p chores_tracker < sql/database.sql
    ```
 
 5. **Verify installation**
    ```bash
    # Check containers are running
-   docker-compose ps
+   docker compose ps
    
    # Access application
    # Open http://localhost:8082 in browser

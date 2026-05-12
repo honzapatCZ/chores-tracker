@@ -47,7 +47,7 @@ A comprehensive web application for managing household or team tasks and rewards
 
 3. **Start the application**
    ```bash
-   docker-compose up -d
+   docker compose up -d
    ```
 
 4. **Access the application**

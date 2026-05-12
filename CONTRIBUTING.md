@@ -41,7 +41,7 @@ This project adheres to a Code of Conduct. By participating, you are expected to
 
 3. **Start the development environment**
    ```bash
-   docker-compose up -d
+   docker compose up -d
    ```
 
 4. **Access the application**

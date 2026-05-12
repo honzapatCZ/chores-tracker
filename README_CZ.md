@@ -208,7 +208,7 @@ cd php
 
 2. **Spusťte aplikaci**
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 3. **Inicializujte databázi**
@@ -360,19 +360,19 @@ Pro otázky nebo problémy kontaktujte vedoucího projektu.
 
 ```bash
 # Build aplikace
-docker-compose up --build
+docker compose up --build
 
 # Zastavit aplikaci
-docker-compose down
+docker compose down
 
 # Zobrazit logy
-docker-compose logs -f web
+docker compose logs -f web
 
 # Přístup do MySQL
-docker-compose exec mysql mysql -u root -p chores_tracker
+docker compose exec mysql mysql -u root -p chores_tracker
 
 # Přístup do PHP containeru
-docker-compose exec web bash
+docker compose exec web bash
 ```
 
 ---

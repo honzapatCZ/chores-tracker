@@ -55,10 +55,10 @@ jobs:
       uses: docker/setup-buildx-action@v2
     
     - name: Build Docker image
-      run: docker-compose build
+      run: docker compose build
     
     - name: Start containers
-      run: docker-compose up -d
+      run: docker compose up -d
     
     - name: Wait for services
       run: sleep 30
@@ -69,8 +69,37 @@ jobs:
     
     - name: Check database connection
       run: |
-        docker-compose exec -T mysql mysql -u root -puser_password -e "SELECT 1"
+        docker compose exec -T mysql mysql -u root -puser_password -e "SELECT 1"
     
     - name: View logs
       if: failure()
-      run: docker-compose logs
+      run: docker compose logs
+
+  documentation:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.2'
+        extensions: mbstring, pdo, pdo_mysql
+    
+    - name: Install dependencies
+      run: composer install --prefer-dist --no-progress --no-suggest
+    
+    - name: Install phpDocumentor
+      run: composer require --dev phpdocumentor/phpdocumentor
+    
+    - name: Generate documentation
+      run: vendor/bin/phpdoc run -d app -t docs --title "Chores Tracker API Documentation" --template="clean"
+    
+    - name: Upload documentation artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: phpdoc-documentation
+        path: docs/
+        retention-days: 30
