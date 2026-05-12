@@ -200,7 +200,7 @@ Systém pracuje s~pěti tabulkami. Klíčová je tabulka \texttt{user\_chores}, 
 
 Každá entita má dedikovaný repozitář implementující rozhraní \texttt{IRepository<T>} s~metodami \texttt{find}, \texttt{getAll}, \texttt{create}, \texttt{update}, \texttt{delete}. SQL dotazy jsou soustředěny výhradně v~repozitářích -- controllery ani modely s~databází nekomunikují přímo.
 
-Klíčové rozhodnutí při návrhu: \texttt{UserChoreRepository} je centrálním místem pro veškerou logiku přiřazení, včetně statistik a aktivity. Původní duplicita v~\texttt{ChoreRepository} byla odstraněna v~rámci refaktoringu (Single Responsibility Principle).
+Klíčové rozhodnutí při návrhu: \texttt{UserChoreRepository} je centrálním místem pro veškerou logiku přiřazení, včetně statistik a aktivity.
 
 \section{State Pattern}
 
@@ -223,6 +223,23 @@ Klíčové rozhodnutí při návrhu: \texttt{UserChoreRepository} je centrální
 \section{Factory Pattern}
 
 \texttt{ChoreStateFactory::create(string \$status)} mapuje řetězec z~databáze na konkrétní stavový objekt. Zbývající kód tak neví nic o~konkrétních stavových třídách -- pracuje výhradně s~rozhraním \texttt{ChoreStateInterface}.
+
+\section{MVC (Model-View-Controller)}
+
+Celá aplikace je postavena na MVC architektuře implementované bez externího frameworku. Oddělení vrstev je striktní:
+
+\begin{itemize}
+  \item \textbf{Model} -- čisté PHP třídy (\texttt{User}, \texttt{Chore}, \texttt{UserChore}, \ldots) s~typovanými vlastnostmi, gettery/settery a business logikou. S~databází nekomunikují přímo.
+  \item \textbf{View} -- Twig šablony s~dědičností (\texttt{extends}), které nedělají nic jiného než renderování dat předaných controllerem.
+  \item \textbf{Controller} -- orchestruje tok požadavku: ověří autorizaci, volá repozitáře, předá data View. Neobsahuje SQL ani HTML.
+\end{itemize}
+
+Routování zajišťuje třída \texttt{Router}, která mapuje URL vzory na dvojici \texttt{Controller::metoda} podle definic v~\texttt{config/routes.php}.
+
+\section{Singleton (databázové připojení)}
+
+Třída \texttt{Database} používá Singleton pro zajištění jediného PDO spojení za dobu životnosti požadavku. Metoda \texttt{Database::getInstance()} vrací vždy tu samou instanci -- spojení s~databází se tedy otevře jen jednou, bez ohledu na počet repozitářů, které třídu použijí.
+
 
 % ============================================================
 \chapter{Výchozí přihlašovací údaje}
