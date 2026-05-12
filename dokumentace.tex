@@ -239,6 +239,32 @@ Systém pracuje s~pěti tabulkami. Klíčová je tabulka \texttt{user\_chores}, 
 \chapter{Implementované návrhové vzory}
 % ============================================================
 
+\section{MVC (Model-View-Controller)}
+
+Celá aplikace je postavena na architektuře MVC implementované vlastním lightweight frameworkem v~\texttt{app/core/}:
+
+\begin{itemize}
+  \item \textbf{Model} -- doménové třídy (\texttt{User}, \texttt{Chore}, \texttt{UserChore}, \ldots) nesou data a business logiku (State Pattern). S~databází nekomunikují přímo.
+  \item \textbf{View} -- Twig šablony v~\texttt{app/views/} generují HTML. Přistupují pouze k~datům předaným controllerem, žádná logika zde není.
+  \item \textbf{Controller} -- přijímá HTTP požadavky přes \texttt{Router}, volá repozitáře a modely, předává výsledek do View. Základ poskytuje třída \texttt{Controller.php} s~CSRF ochranou, sanitizací vstupu a správou oprávnění.
+\end{itemize}
+
+\section{Singleton (databázové připojení)}
+
+Třída \texttt{Database} implementuje Singleton Pattern -- zajišťuje, že v~celém běhu požadavku existuje právě jedno PDO připojení k~databázi. Implementace využívá statickou vlastnost \texttt{\$instance} a privátní konstruktor; přístup je výhradně přes \texttt{Database::getInstance()}. 
+
+\section{Dependency Injection Container}
+
+Aplikace implementuje DI Container (\texttt{app/core/Container.php}) pro automatické řešení závislostí. Container používá reflection k~analýze konstruktorů tříd a automaticky vytváří a vstřikuje závislosti.
+
+\begin{itemize}
+  \item \textbf{Singleton registrace}: Database a Router jsou registrovány jako singletony.
+  \item \textbf{Automatická injekce}: Všechny controllery dostávají repozitáře přes constructor injection.
+  \item \textbf{Loose coupling}: Třídy nejsou závislé na konkrétních implementacích, pouze na rozhraních.
+\end{itemize}
+
+Router byl upraven tak, aby používal Container při vytváření controller instancí, což eliminuje potřebu manuálního vytváření závislostí.
+
 \section{Repository Pattern}
 
 Každá entita má dedikovaný repozitář implementující rozhraní \texttt{IRepository<T>} s~metodami \texttt{find}, \texttt{getAll}, \texttt{create}, \texttt{update}, \texttt{delete}. SQL dotazy jsou soustředěny výhradně v~repozitářích -- controllery ani modely s~databází nekomunikují přímo.
@@ -267,19 +293,74 @@ Klíčové rozhodnutí při návrhu: \texttt{ChoreAssignmentRepository} je centr
 
 \texttt{ChoreStateFactory::create(string \$status)} mapuje řetězec z~databáze na konkrétní stavový objekt. Zbývající kód tak neví nic o~konkrétních stavových třídách -- pracuje výhradně s~rozhraním \texttt{ChoreStateInterface}.
 
-\section{MVC (Model-View-Controller)}
+\section{Builder Pattern}
 
-Celá aplikace je postavena na architektuře MVC implementované vlastním lightweight frameworkem v~\texttt{app/core/}:
+Pro vytváření komplexních filtrů úkolů je implementován Builder Pattern (\texttt{app/builders/ChoreFilterBuilder.php}). Builder poskytuje fluent interface pro postupné sestavování filtrů.
 
 \begin{itemize}
-  \item \textbf{Model} -- doménové třídy (\texttt{User}, \texttt{Chore}, \texttt{UserChore}, \ldots) nesou data a business logiku (State Pattern). S~databází nekomunikují přímo.
-  \item \textbf{View} -- Twig šablony v~\texttt{app/views/} generují HTML. Přistupují pouze k~datům předaným controllerem, žádná logika zde není.
-  \item \textbf{Controller} -- přijímá HTTP požadavky přes \texttt{Router}, volá repozitáře a modely, předává výsledek do View. Základ poskytuje třída \texttt{Controller.php} s~CSRF ochranou, sanitizací vstupu a správou oprávnění.
+  \item \textbf{BuilderInterface}: Rozhraní definující metody \texttt{build()} a \texttt{reset()}.
+  \item \textbf{ChoreFilterBuilder}: Konkrétní implementace pro filtry úkolů.
+  \item \textbf{Metody}: \texttt{withSearch()}, \texttt{withCategory()}, \texttt{withInactive()}, \texttt{withLimit()}, \texttt{withOffset()}, \texttt{build()}, \texttt{reset()}.
 \end{itemize}
 
-\section{Singleton (databázové připojení)}
+Příklad použití:
+\begin{lstlisting}[language=PHP]
+$filters = ChoreFilterBuilder::create()
+    ->withSearch('nákup')
+    ->withCategory(1)
+    ->withInactive(false)
+    ->build();
+\end{lstlisting}
 
-Třída \texttt{Database} implementuje Singleton Pattern -- zajišťuje, že v~celém běhu požadavku existuje právě jedno PDO připojení k~databázi. Implementace využívá statickou vlastnost \texttt{\$instance} a privátní konstruktor; přístup je výhradně přes \texttt{Database::getInstance()}. 
+% ============================================================
+\chapter{Open Source Repozitář}
+% ============================================================
+
+Projekt je publikován jako open source na GitHubu s MIT licencí. Repozitář obsahuje kompletní dokumentaci pro přispěvatele a automatizované CI/CD pipeline.
+
+\section{Repozitář}
+
+\begin{itemize}
+  \item \textbf{URL}: \url{https://github.com/YOUR_USERNAME/chores-tracker}
+  \item \textbf{Licence}: MIT License
+  \item \textbf{Status}: Aktivní vývoj
+\end{itemize}
+
+\section{Klíčové funkce repozitáře}
+
+\begin{itemize}
+  \item \textbf{GitHub Issues}: Sledování chyb a návrhy funkcí se šablonami.
+  \item \textbf{Pull Requests}: Code review a spolupráce s šablonami PR.
+  \item \textbf{GitHub Actions}: Automatické CI/CD testování (PHP syntax, code style, static analysis).
+  \item \textbf{Dependabot}: Automatické aktualizace závislostí.
+  \item \textbf{Wiki}: Dodatečná dokumentace.
+  \item \textbf{Releases}: Verzovaná vydání s changelogem.
+\end{itemize}
+
+\section{Open Source soubory}
+
+\begin{itemize}
+  \item \textbf{LICENSE} -- MIT License pro open source distribuci.
+  \item \textbf{CONTRIBUTING.md} -- Kompletní průvodce pro přispěvatele (Getting Started, Coding Standards, PR Process).
+  \item \textbf{CODE\_OF\_CONDUCT.md} -- Kodex chování pro komunitu.
+  \item \textbf{SECURITY.md} -- Zásady bezpečnosti a hlášení zranitelností.
+  \item \textbf{SUPPORT.md} -- Průvodce pro získání podpory s FAQ.
+  \item \textbf{CHANGELOG.md} -- Historie verzí a změn.
+  \item \textbf{README.md} -- Anglická dokumentace pro mezinárodní komunitu.
+  \item \textbf{GitHub Templates} -- Šablony pro issues a PRs.
+  \item \textbf{CI/CD Workflows} -- Automatizované testování a build dokumentace.
+\end{itemize}
+
+\section{Výhody open source přístupu}
+
+\begin{itemize}
+  \item Transparentní vývoj s historií změn.
+  \item Možnost spolupráce s komunitou.
+  \item Automatické CI/CD testování.
+  \item Snadnější sledování chyb a funkcí.
+  \item Profesionální prezentace projektu.
+\end{itemize}
+
 
 % ============================================================
 \chapter{Výchozí přihlašovací údaje}
