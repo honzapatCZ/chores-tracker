@@ -6,14 +6,28 @@ use App\Core\View;
 use App\Models\User;
 use App\Repositories\UserRepository;
 
+/**
+ * Admin Controller - manages admin operations
+ * 
+ * Handles user management, role changes, and system administration.
+ * Uses Dependency Injection for repositories.
+ * 
+ * @package App\Controllers
+ * @version 1.0
+ */
 class AdminController extends Controller
 {
-    private $userRepository;
+    private UserRepository $userRepository;
 
-    public function __construct()
+    /**
+     * Constructor with dependency injection.
+     * 
+     * @param UserRepository $userRepository Repository for user operations
+     */
+    public function __construct(UserRepository $userRepository)
     {
         parent::__construct();
-        $this->userRepository = new UserRepository();
+        $this->userRepository = $userRepository;
     }
 
     public function users()

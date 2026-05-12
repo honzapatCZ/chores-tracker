@@ -2,11 +2,19 @@
 namespace App\States;
 
 /**
- * Stav: Úkol dokončen (completed).
- * Uživatel úkol úspěšně dokončil a získal body.
+ * Completed State - chore has been successfully completed
+ * 
+ * Terminal state for chores that have been completed by the user.
+ * No dependencies needed as this is a terminal state.
+ * 
+ * @package App\States
+ * @version 1.0
  */
 class CompletedState implements ChoreStateInterface
 {
+    /**
+     * Constructor - no dependencies needed for terminal state.
+     */
     public function __construct()
     {
         // No dependencies needed - completed state is terminal

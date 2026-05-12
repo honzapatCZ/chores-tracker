@@ -149,15 +149,43 @@ Toto je nejkomplexnější případ užití, protože zahrnuje State Pattern.
 \chapter{Návrh -- UML diagramy}
 % ============================================================
 
-\section{Diagram tříd}
+\section{Doménový model (Domain Model)}
 
-Diagram zobrazuje klíčové třídy a jejich vztahy. Datová vrstva je zcela oddělena od doménové logiky přes Repository Pattern.
+Doménový model zachycuje klíčové doménové entity a jejich vztahy. Používá se pro pochopení domény aplikace.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=1.0\textwidth]{domain.png}
+\caption{Doménový model -- klíčové entity a jejich vztahy}
+\end{figure}
+
+Doménový model definuje pět hlavních entit:
+\begin{itemize}
+  \item \textbf{User} -- uživatel systému s rolí (User, Manager, Admin), který může přijímat, dokončovat a odmítat úkoly a čerpat odměny
+  \item \textbf{Chore} -- úkol v systému s body, frekvencí a odhadovaným časem
+  \item \textbf{ChoreAssignment} -- přiřazení úkolu uživateli se stavem (in\_progress, completed, rejected)
+  \item \textbf{Category} -- kategorie pro organizaci úkolů
+  \item \textbf{Reward} -- odměna, kterou si uživatel může koupit za body
+\end{itemize}
+
+\section{Diagram tříd (Class Diagram)}
+
+Diagram tříd zobrazuje úplnou technickou strukturu aplikace včetně všech implementovaných tříd, rozhraní, repozitářů a návrhových vzorů. Datová vrstva je zcela oddělena od doménové logiky přes Repository Pattern.
 
 \begin{figure}[h]
 \centering
 \includegraphics[width=1.0\textwidth]{class.png}
-\caption{Diagram tříd (doménová vrstva + repository)}
+\caption{Diagram tříd -- kompletní technická struktura aplikace}
 \end{figure}
+
+Diagram tříd je rozdělen do několika vrstev:
+\begin{itemize}
+  \item \textbf{Domain Models} -- doménové entity (User, Chore, ChoreAssignment, Category, Reward)
+  \item \textbf{Core Components} -- základní komponenty frameworku (Database, Router, View, Auth, Controller)
+  \item \textbf{Controllers} -- aplikační logika (AuthController, HomeController, DashboardController, ChoreController, UserController, AdminController, RewardController, LeaderboardController, ApiController, SseController)
+  \item \textbf{Repository Layer} -- datová vrstva (UserRepository, ChoreRepository, ChoreAssignmentRepository, RewardRepository, CategoryRepository)
+  \item \textbf{State Pattern} -- řízení stavů úkolů (ChoreStateInterface, InProgressState, CompletedState, RejectedState, ChoreStateFactory)
+\end{itemize}
 
 \section{Stavový diagram -- životní cyklus přiřazeného úkolu}
 

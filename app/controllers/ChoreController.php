@@ -9,20 +9,41 @@ use App\Repositories\ChoreAssignmentRepository;
 use App\Repositories\UserRepository;
 use App\Repositories\CategoryRepository;
 
+/**
+ * Chore Controller - manages chore operations
+ * 
+ * Handles chore listing, creation, editing, deletion, and user chore assignments.
+ * Uses Dependency Injection for repositories.
+ * 
+ * @package App\Controllers
+ * @version 1.0
+ */
 class ChoreController extends Controller
 {
-    private $choreRepository;
-    private $choreAssignmentRepository;
-    private $userRepository;
-    private $categoryRepository;
+    private ChoreRepository $choreRepository;
+    private ChoreAssignmentRepository $choreAssignmentRepository;
+    private UserRepository $userRepository;
+    private CategoryRepository $categoryRepository;
 
-    public function __construct()
-    {
+    /**
+     * Constructor with dependency injection.
+     * 
+     * @param ChoreRepository $choreRepository Repository for chore operations
+     * @param ChoreAssignmentRepository $choreAssignmentRepository Repository for chore assignments
+     * @param UserRepository $userRepository Repository for user operations
+     * @param CategoryRepository $categoryRepository Repository for category operations
+     */
+    public function __construct(
+        ChoreRepository $choreRepository,
+        ChoreAssignmentRepository $choreAssignmentRepository,
+        UserRepository $userRepository,
+        CategoryRepository $categoryRepository
+    ) {
         parent::__construct();
-        $this->choreRepository = new ChoreRepository();
-        $this->choreAssignmentRepository = new ChoreAssignmentRepository();
-        $this->userRepository = new UserRepository();
-        $this->categoryRepository = new CategoryRepository();
+        $this->choreRepository = $choreRepository;
+        $this->choreAssignmentRepository = $choreAssignmentRepository;
+        $this->userRepository = $userRepository;
+        $this->categoryRepository = $categoryRepository;
     }
 
     public function list()
@@ -34,11 +55,12 @@ class ChoreController extends Controller
         $status = $this->sanitize($_GET['status'] ?? '');
         $showInactive = isset($_GET['inactive']) && $_GET['inactive'] == '1' && \App\Core\Auth::isManager();
 
-        $filters = [
-            'search' => $search,
-            'category_id' => $categoryId,
-            'include_inactive' => $showInactive
-        ];
+        // Use Builder Pattern for filters
+        $filters = \App\Builders\ChoreFilterBuilder::create()
+            ->withSearch($search)
+            ->withCategory($categoryId)
+            ->withInactive($showInactive)
+            ->build();
 
         $chores = $this->choreRepository->getAll($filters);
 

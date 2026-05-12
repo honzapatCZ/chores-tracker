@@ -6,16 +6,33 @@ use App\Core\View;
 use App\Repositories\UserRepository;
 use App\Repositories\ChoreAssignmentRepository;
 
+/**
+ * User Controller - manages user profile and settings
+ * 
+ * Handles user profile viewing, editing, and avatar management.
+ * Uses Dependency Injection for repositories.
+ * 
+ * @package App\Controllers
+ * @version 1.0
+ */
 class UserController extends Controller
 {
-    private $userRepository;
-    private $choreAssignmentRepository;
+    private UserRepository $userRepository;
+    private ChoreAssignmentRepository $choreAssignmentRepository;
 
-    public function __construct()
-    {
+    /**
+     * Constructor with dependency injection.
+     * 
+     * @param UserRepository $userRepository Repository for user operations
+     * @param ChoreAssignmentRepository $choreAssignmentRepository Repository for chore assignments
+     */
+    public function __construct(
+        UserRepository $userRepository,
+        ChoreAssignmentRepository $choreAssignmentRepository
+    ) {
         parent::__construct();
-        $this->userRepository = new UserRepository();
-        $this->choreAssignmentRepository = new ChoreAssignmentRepository();
+        $this->userRepository = $userRepository;
+        $this->choreAssignmentRepository = $choreAssignmentRepository;
     }
 
     public function profile()

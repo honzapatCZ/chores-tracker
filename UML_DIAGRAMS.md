@@ -1,8 +1,12 @@
 # UML Diagramy - Chores Tracker
 
-## Domain Model (Doménový model)
+---
 
-Zachycuje pouze doménové entity a jejich vzájemné vztahy — bez technických detailů implementace (repozitáře, stavové třídy atd.).
+## 1. Doménový model (Domain Model)
+
+**Účel:** Zachycuje klíčové doménové entity a jejich vztahy. Používá se pro pochopení domény aplikace.
+
+**Použití:** První část zadání - specifikace a modely pro základ aplikace.
 
 ```mermaid
 classDiagram
@@ -13,47 +17,72 @@ classDiagram
         +role: enum
         +points: int
         +is_active: boolean
+        +přijmoutÚkol()
+        +dokončitÚkol()
+        +odmítnoutÚkol()
+        +koupitOdměnu()
     }
+
     class Chore {
         +id: int
         +title: string
+        +description: string
         +points: int
         +frequency: enum
+        +estimated_time: int
         +is_active: boolean
     }
+
     class ChoreAssignment {
         +id: int
         +status: enum
         +assigned_at: timestamp
         +completed_at: timestamp
+        +dokončit()
+        +odmítnout()
     }
+
     class Category {
         +id: int
         +name: string
         +color: string
     }
+
     class Reward {
         +id: int
         +title: string
+        +description: string
         +cost_points: int
         +is_active: boolean
     }
-    User "1" --> "*" Chore : vytváří
+
+    %% Vztahy mezi doménovými entitami
+    User "1" --> "*" Chore : vytváří (Manager/Admin)
     User "1" --> "*" ChoreAssignment : přijímá
     User "1" --> "*" Reward : čerpá
     Chore "1" --> "*" ChoreAssignment : je přiřazen jako
     Category "1" --> "*" Chore : kategorizuje
-    Reward "*" --> "1" User : vytváří
+    Reward "*" --> "1" User : vytváří (Manager/Admin)
 ```
+
+**Popis doménových entit:**
+- **User**: Uživatel systému s rolí (User, Manager, Admin). Může přijímat, dokončovat a odmítat úkoly a čerpat odměny.
+- **Chore**: Úkol v systému s body, frekvencí a odhadovaným časem.
+- **ChoreAssignment**: Přiřazení úkolu uživateli se stavem (in_progress, completed, rejected).
+- **Category**: Kategorie pro organizaci úkolů.
+- **Reward**: Odměna, kterou si uživatel může koupit za body.
 
 ---
 
-## Diagram tříd (Class Diagram)
+## 2. Diagram tříd (Class Diagram)
 
-Úplná technická struktura aplikace — modely, repozitáře, rozhraní a State Pattern.
+**Účel:** Úplná technická struktura aplikace včetně všech implementovaných tříd, rozhraní, repozitářů a návrhových vzorů.
+
+**Použití:** Druhá část zadání - implementace s návrhovými vzory.
 
 ```mermaid
 classDiagram
+    %% Domain Models
     class User {
         -id: int
         -email: string
@@ -64,6 +93,7 @@ classDiagram
         -is_active: boolean
         -profile_image: string
         +setPoints(points)
+        +toArray()
     }
 
     class Chore {
@@ -77,6 +107,7 @@ classDiagram
         -is_active: boolean
         +setTitle(title)
         +setIsActive(value)
+        +toArray()
     }
 
     class ChoreAssignment {
@@ -91,6 +122,7 @@ classDiagram
         +complete()
         +reject()
         +getState()
+        +toArray()
     }
 
     class Category {
@@ -99,6 +131,7 @@ classDiagram
         -color: string
         +isValidName()
         +isValidColor()
+        +toArray()
     }
 
     class Reward {
@@ -108,8 +141,10 @@ classDiagram
         -cost_points: int
         -is_active: boolean
         +isActive()
+        +toArray()
     }
 
+    %% Core Components
     class Database {
         -instance: Database
         -connection: PDO
@@ -123,6 +158,100 @@ classDiagram
         +commit()
     }
 
+    class Router {
+        -routes: array
+        +addRoute(method, path, handler)
+        +dispatch()
+    }
+
+    class View {
+        -twig: Twig
+        +render(template, data)
+        +addFlashMessage(type, message)
+    }
+
+    class Auth {
+        +login(email, password)
+        +logout()
+        +check()
+        +user()
+        +isManager()
+        +isAdmin()
+    }
+
+    class Controller {
+        -db: Database
+        +requireAuth()
+        +requireRole(role)
+        +validateCsrfToken()
+        +sanitize(input)
+        +jsonResponse(data, status)
+    }
+
+    %% Controllers
+    class AuthController {
+        +login()
+        +logout()
+        +register()
+    }
+
+    class HomeController {
+        +index()
+    }
+
+    class DashboardController {
+        +index()
+    }
+
+    class ChoreController {
+        +list()
+        +myChores()
+        +show(params)
+        +create()
+        +edit(params)
+        +store()
+        +update(params)
+        +delete(params)
+        +take(params)
+        +complete(params)
+        +reject(params)
+        +toggleActive(params)
+    }
+
+    class UserController {
+        +profile()
+        +editProfile()
+        +uploadAvatar()
+    }
+
+    class AdminController {
+        +users()
+        +editUser(params)
+        +updateUser(params)
+    }
+
+    class RewardController {
+        +list()
+        +show(params)
+        +claim(params)
+    }
+
+    class LeaderboardController {
+        +index()
+    }
+
+    class ApiController {
+        +getChores()
+        +getChore(params)
+        +getPublicStats()
+        +notFound()
+    }
+
+    class SseController {
+        +stream()
+    }
+
+    %% Repository Interface
     class IRepository {
         <<interface>>
         +find(id)
@@ -133,12 +262,14 @@ classDiagram
         +count()
     }
 
+    %% Repository Implementations
     class UserRepository {
         -db: Database
         +findByEmail(email)
         +findByUsername(username)
         +getLeaderboard(limit)
         +incrementPoints(userId, amount)
+        +getProfileStats(userId)
     }
 
     class ChoreRepository {
@@ -171,13 +302,16 @@ classDiagram
     class CategoryRepository {
         -db: Database
         +findByName(name)
+        +getAll()
     }
 
     class RewardRepository {
         -db: Database
         +getActive()
+        +find(id)
     }
 
+    %% State Pattern
     class ChoreStateInterface {
         <<interface>>
         +getName()
@@ -208,29 +342,29 @@ classDiagram
 
     %% Domain relationships
     User "1" -- "*" Chore : creates
-    User "1" -- "*" UserChore : assigned
+    User "1" -- "*" ChoreAssignment : assigned
     User "1" -- "*" Reward : creates/claims
-    Chore "1" -- "*" UserChore : contains
+    Chore "1" -- "*" ChoreAssignment : contains
     Category "1" -- "*" Chore : categorizes
 
     %% Repository -> Entity mapping
     UserRepository ..> User : manages
     ChoreRepository ..> Chore : manages
-    UserChoreRepository ..> UserChore : manages
+    ChoreAssignmentRepository ..> ChoreAssignment : manages
     RewardRepository ..> Reward : manages
     CategoryRepository ..> Category : manages
 
     %% DB interaction
     UserRepository o-- Database
     ChoreRepository o-- Database
-    UserChoreRepository o-- Database
+    ChoreAssignmentRepository o-- Database
     RewardRepository o-- Database
     CategoryRepository o-- Database
 
     %% Repository relationships
     IRepository <|.. UserRepository
     IRepository <|.. ChoreRepository
-    IRepository <|.. UserChoreRepository
+    IRepository <|.. ChoreAssignmentRepository
     IRepository <|.. RewardRepository
     IRepository <|.. CategoryRepository
 
@@ -239,14 +373,49 @@ classDiagram
     ChoreStateInterface <|.. CompletedState
     ChoreStateInterface <|.. RejectedState
     ChoreStateFactory --> ChoreStateInterface
-    UserChore --> ChoreStateFactory : uses
+    ChoreAssignment --> ChoreStateFactory : uses
 
-    Database "1" o-- "1" UserRepository : uses
-    Database "1" o-- "1" ChoreRepository : uses
-    Database "1" o-- "1" ChoreAssignmentRepository : uses
-    Database "1" o-- "1" CategoryRepository : uses
-    Database "1" o-- "1" RewardRepository : uses
+    %% Core dependencies
+    Controller o-- Database
+    Controller o-- Auth
+    Controller o-- View
+    Router --> Controller
+
+    %% Controller inheritance
+    Controller <|-- AuthController
+    Controller <|-- HomeController
+    Controller <|-- DashboardController
+    Controller <|-- ChoreController
+    Controller <|-- UserController
+    Controller <|-- AdminController
+    Controller <|-- RewardController
+    Controller <|-- LeaderboardController
+    Controller <|-- ApiController
+    Controller <|-- SseController
+
+    %% Controller -> Repository dependencies
+    AuthController ..> UserRepository : uses
+    ChoreController ..> ChoreRepository : uses
+    ChoreController ..> ChoreAssignmentRepository : uses
+    ChoreController ..> UserRepository : uses
+    ChoreController ..> CategoryRepository : uses
+    UserController ..> UserRepository : uses
+    UserController ..> ChoreAssignmentRepository : uses
+    AdminController ..> UserRepository : uses
+    RewardController ..> RewardRepository : uses
+    RewardController ..> UserRepository : uses
+    LeaderboardController ..> UserRepository : uses
+    ApiController ..> ChoreRepository : uses
+    ApiController ..> UserRepository : uses
+    SseController ..> UserRepository : uses
 ```
+
+**Popis vrstev architektury:**
+- **Domain Models**: User, Chore, ChoreAssignment, Category, Reward - doménové entity
+- **Core Components**: Database, Router, View, Auth, Controller - základní komponenty frameworku
+- **Controllers**: AuthController, HomeController, DashboardController, ChoreController, UserController, AdminController, RewardController, LeaderboardController, ApiController, SseController - aplikační logika
+- **Repository Layer**: UserRepository, ChoreRepository, ChoreAssignmentRepository, RewardRepository, CategoryRepository - datová vrstva
+- **State Pattern**: ChoreStateInterface, InProgressState, CompletedState, RejectedState, ChoreStateFactory - řízení stavů úkolů
 
 ---
 

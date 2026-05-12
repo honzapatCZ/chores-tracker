@@ -4,14 +4,28 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Repositories\UserRepository;
 
+/**
+ * SSE Controller - handles Server-Sent Events
+ * 
+ * Provides real-time updates for leaderboard and other features.
+ * Uses Dependency Injection for repositories.
+ * 
+ * @package App\Controllers
+ * @version 1.0
+ */
 class SseController extends Controller
 {
-    private $userRepository;
+    private UserRepository $userRepository;
 
-    public function __construct()
+    /**
+     * Constructor with dependency injection.
+     * 
+     * @param UserRepository $userRepository Repository for user operations
+     */
+    public function __construct(UserRepository $userRepository)
     {
         parent::__construct();
-        $this->userRepository = new UserRepository();
+        $this->userRepository = $userRepository;
     }
 
     public function stream()

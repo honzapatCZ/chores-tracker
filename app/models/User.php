@@ -33,7 +33,7 @@ class User
         $this->profile_image = $data['profile_image'] ?? null;
     }
 
-    // Getters (for backward compatibility)
+    // Getters
     public function getId(): ?int { return $this->id; }
     public function getEmail(): string { return $this->email; }
     public function getUsername(): string { return $this->username; }
@@ -43,7 +43,7 @@ class User
     public function isActive(): bool { return $this->is_active; }
     public function getProfileImage(): ?string { return $this->profile_image; }
 
-    // Setters with type hints
+    // Setters
     public function setEmail(string $email): void { $this->email = $email; }
     public function setUsername(string $username): void { $this->username = $username; }
     public function setRole(string $role): void { $this->role = $role; }

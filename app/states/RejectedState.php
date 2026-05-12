@@ -2,11 +2,19 @@
 namespace App\States;
 
 /**
- * Stav: Úkol odmítnut (rejected).
- * Uživatel odmítl úkol nebo jej nedokončil včas.
+ * Rejected State - chore has been rejected by the user
+ * 
+ * Terminal state for chores that have been rejected by the user.
+ * No dependencies needed as this is a terminal state.
+ * 
+ * @package App\States
+ * @version 1.0
  */
 class RejectedState implements ChoreStateInterface
 {
+    /**
+     * Constructor - no dependencies needed for terminal state.
+     */
     public function __construct()
     {
         // No dependencies needed - rejected state is terminal

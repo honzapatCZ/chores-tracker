@@ -5,18 +5,31 @@ use App\Repositories\ChoreAssignmentRepository;
 use App\Repositories\UserRepository;
 
 /**
- * Stav: Úkol v přiřazení (in_progress).
- * Uživatel právě pracuje na úkolu.
+ * In Progress State - chore is assigned and user is working on it
+ * 
+ * State for chores that are currently being worked on by a user.
+ * Uses Dependency Injection for repositories.
+ * 
+ * @package App\States
+ * @version 1.0
  */
 class InProgressState implements ChoreStateInterface
 {
-    private $choreAssignmentRepository;
-    private $userRepository;
+    private ChoreAssignmentRepository $choreAssignmentRepository;
+    private UserRepository $userRepository;
 
-    public function __construct()
-    {
-        $this->choreAssignmentRepository = new ChoreAssignmentRepository();
-        $this->userRepository = new UserRepository();
+    /**
+     * Constructor with dependency injection.
+     * 
+     * @param ChoreAssignmentRepository $choreAssignmentRepository Repository for chore assignments
+     * @param UserRepository $userRepository Repository for user operations
+     */
+    public function __construct(
+        ChoreAssignmentRepository $choreAssignmentRepository,
+        UserRepository $userRepository
+    ) {
+        $this->choreAssignmentRepository = $choreAssignmentRepository;
+        $this->userRepository = $userRepository;
     }
 
     /**

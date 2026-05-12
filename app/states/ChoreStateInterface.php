@@ -2,43 +2,43 @@
 namespace App\States;
 
 /**
- * Interface pro stavy životního cyklu úkolů přiřazeného uživateli.
- * Definuje chování v různých stavech.
+ * Interface for chore lifecycle states assigned to a user.
+ * Defines behavior in different states.
  */
 interface ChoreStateInterface
 {
     /**
-     * Vrací název stavu.
+     * Returns the name of the state.
      */
     public function getName();
 
     /**
-     * Vrací popis stavu.
+     * Returns the description of the state.
      */
     public function getDescription();
 
     /**
-     * Zjistí, zda je možné úkol dokončit.
+     * Checks if the chore can be completed.
      */
     public function canComplete();
 
     /**
-     * Zjistí, zda je možné úkol odmítnout.
+     * Checks if the chore can be rejected.
      */
     public function canReject();
 
     /**
-     * Zpracuje dokončení úkolu.
+     * Processes chore completion.
      */
     public function complete($choreAssignmentId);
 
     /**
-     * Zpracuje odmítnutí úkolu.
+     * Processes chore rejection.
      */
     public function reject($choreAssignmentId);
 
     /**
-     * Vrací CSS třídu pro stylování stavu.
+     * Returns the CSS class for styling the state.
      */
     public function getCssClass();
 }

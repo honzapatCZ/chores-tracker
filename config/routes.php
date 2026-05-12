@@ -56,6 +56,9 @@ $router->add('/admin/users/{id}/delete', 'AdminController', 'deleteUser', 'POST'
 // API routes
 $router->add('/api/chores', 'ApiController', 'getChores', 'GET');
 $router->add('/api/chores/{id}', 'ApiController', 'getChore', 'GET');
+$router->add('/api/chores/{id}/take', 'ApiController', 'takeChore', 'POST');
+$router->add('/api/chores/{id}/complete', 'ApiController', 'completeChore', 'POST');
+$router->add('/api/chores/{id}/reject', 'ApiController', 'rejectChore', 'POST');
 $router->add('/api/leaderboard', 'ApiController', 'getPublicStats', 'GET'); // Public stats
 $router->add('/api/{any}', 'ApiController', 'notFound', 'GET'); // Public stats
 

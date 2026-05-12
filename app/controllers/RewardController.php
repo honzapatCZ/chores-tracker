@@ -8,18 +8,32 @@ use App\Repositories\RewardRepository;
 use App\Repositories\UserRepository;
 
 /**
- * Controller pro správu odměn.
+ * Reward Controller - manages reward operations
+ * 
+ * Handles reward listing, creation, editing, deletion, and claiming.
+ * Uses Dependency Injection for repositories.
+ * 
+ * @package App\Controllers
+ * @version 1.0
  */
 class RewardController extends Controller
 {
-    private $rewardRepository;
-    private $userRepository;
+    private RewardRepository $rewardRepository;
+    private UserRepository $userRepository;
 
-    public function __construct()
-    {
+    /**
+     * Constructor with dependency injection.
+     * 
+     * @param RewardRepository $rewardRepository Repository for reward operations
+     * @param UserRepository $userRepository Repository for user operations
+     */
+    public function __construct(
+        RewardRepository $rewardRepository,
+        UserRepository $userRepository
+    ) {
         parent::__construct();
-        $this->rewardRepository = new RewardRepository();
-        $this->userRepository = new UserRepository();
+        $this->rewardRepository = $rewardRepository;
+        $this->userRepository = $userRepository;
     }
 
     /**

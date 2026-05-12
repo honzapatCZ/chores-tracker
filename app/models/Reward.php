@@ -31,7 +31,7 @@ class Reward
         $this->created_by_name = $data['created_by_name'] ?? '';
     }
 
-    // Getters (for backward compatibility)
+    // Getters
     public function getId(): ?int { return $this->id; }
     public function getTitle(): string { return $this->title; }
     public function getDescription(): string { return $this->description; }
@@ -41,7 +41,7 @@ class Reward
     public function getCreatedAt(): ?string { return $this->created_at; }
     public function getCreatedByName(): string { return $this->created_by_name; }
 
-    // Setters with type hints
+    // Setters
     public function setTitle(string $title): void { $this->title = $title; }
     public function setDescription(string $description): void { $this->description = $description; }
     public function setCostPoints(int $points): void { $this->cost_points = $points; }

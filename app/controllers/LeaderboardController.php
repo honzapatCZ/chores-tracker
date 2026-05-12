@@ -5,14 +5,28 @@ use App\Core\Controller;
 use App\Core\View;
 use App\Repositories\UserRepository;
 
+/**
+ * Leaderboard Controller - manages leaderboard operations
+ * 
+ * Handles leaderboard display and ranking.
+ * Uses Dependency Injection for repositories.
+ * 
+ * @package App\Controllers
+ * @version 1.0
+ */
 class LeaderboardController extends Controller
 {
-    private $userRepository;
+    private UserRepository $userRepository;
 
-    public function __construct()
+    /**
+     * Constructor with dependency injection.
+     * 
+     * @param UserRepository $userRepository Repository for user operations
+     */
+    public function __construct(UserRepository $userRepository)
     {
         parent::__construct();
-        $this->userRepository = new UserRepository();
+        $this->userRepository = $userRepository;
     }
 
     public function index()

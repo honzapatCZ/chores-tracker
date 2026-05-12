@@ -98,37 +98,14 @@ class Chore
         return (bool) $this->is_active;
     }
 
-    /**
-     * Setters with type hints.
-     */
-    public function setTitle(string $title): void
-    {
-        $this->title = $title;
-    }
-    public function setDescription(string $description): void
-    {
-        $this->description = $description;
-    }
-    public function setPoints(int $points): void
-    {
-        $this->points = $points;
-    }
-    public function setCategoryId(?int $categoryId): void
-    {
-        $this->category_id = $categoryId;
-    }
-    public function setFrequency(string $frequency): void
-    {
-        $this->frequency = $frequency;
-    }
-    public function setEstimatedTime(int $time): void
-    {
-        $this->estimated_time = $time;
-    }
-    public function setIsActive(int $active): void
-    {
-        $this->is_active = $active;
-    }
+    // Setters
+    public function setTitle(string $title): void { $this->title = $title; }
+    public function setDescription(string $description): void { $this->description = $description; }
+    public function setPoints(int $points): void { $this->points = $points; }
+    public function setCategoryId(?int $categoryId): void { $this->category_id = $categoryId; }
+    public function setFrequency(string $frequency): void { $this->frequency = $frequency; }
+    public function setEstimatedTime(int $time): void { $this->estimated_time = $time; }
+    public function setIsActive(int $isActive): void { $this->is_active = $isActive; }
 
     /**
      * Gets data as array for view.

@@ -5,8 +5,8 @@ use App\States\ChoreStateFactory;
 use App\States\ChoreStateInterface;
 
 /**
- * Model pro přiřazené úkoly (user_chores).
- * Business logika - data access je v ChoreAssignmentRepository.
+ * Model for assigned chores (user_chores).
+ * Business logic - data access is in ChoreAssignmentRepository.
  */
 class ChoreAssignment
 {
@@ -45,7 +45,7 @@ class ChoreAssignment
     }
 
     /**
-     * Vrací aktuální stav úkolu.
+     * Returns the current state of the chore.
      */
     public function getState(): ?ChoreStateInterface
     {
@@ -53,7 +53,7 @@ class ChoreAssignment
     }
 
     /**
-     * Zkontroluje, zda lze úkol dokončit.
+     * Checks if the chore can be completed.
      */
     public function canComplete(): bool
     {
@@ -62,7 +62,7 @@ class ChoreAssignment
     }
 
     /**
-     * Zkontroluje, zda lze úkol odmítnout.
+     * Checks if the chore can be rejected.
      */
     public function canReject(): bool
     {
@@ -71,7 +71,7 @@ class ChoreAssignment
     }
 
     /**
-     * Dokončí úkol pomocí State Pattern.
+     * Completes the chore using State Pattern.
      */
     public function complete(): bool
     {
@@ -84,7 +84,7 @@ class ChoreAssignment
     }
 
     /**
-     * Odmítne úkol pomocí State Pattern.
+     * Rejects the chore using State Pattern.
      */
     public function reject(): bool
     {
@@ -97,8 +97,7 @@ class ChoreAssignment
     }
 
     /**
-     * Získá data jako pole pro předání do view.
-     * @return array<string, mixed>
+     * Gets data as an array for the view.
      */
     public function toArray(): array
     {
