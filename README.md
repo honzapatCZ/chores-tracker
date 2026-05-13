@@ -120,11 +120,6 @@ For full deployment functionality, set these GitHub Secrets:
 
 ## 📚 Documentation
 
-- [README_CZ.md](README_CZ.md) - Czech documentation
-- [IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md) - Implementation overview
-- [USE_CASES.md](USE_CASES.md) - Detailed use case specifications
-- [UML_DIAGRAMS.md](UML_DIAGRAMS.md) - Complete UML diagrams
-- [dokumentace.tex](dokumentace.tex) - LaTeX source for PDF documentation
 - [CONTRIBUTING.md](CONTRIBUTING.md) - Contributor guidelines
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) - Code of conduct
 - [SECURITY.md](SECURITY.md) - Security policy
