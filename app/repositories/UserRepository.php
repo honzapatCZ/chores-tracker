@@ -131,4 +131,28 @@ class UserRepository implements IRepository
             [$amount, $userId]
         );
     }
+
+    /**
+     * Begins a database transaction.
+     */
+    public function beginTransaction(): void
+    {
+        $this->db->beginTransaction();
+    }
+
+    /**
+     * Commits a database transaction.
+     */
+    public function commit(): void
+    {
+        $this->db->commit();
+    }
+
+    /**
+     * Rolls back a database transaction.
+     */
+    public function rollback(): void
+    {
+        $this->db->rollback();
+    }
 }

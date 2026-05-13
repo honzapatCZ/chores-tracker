@@ -3,12 +3,10 @@ namespace App\Core;
 
 class Controller
 {
-    protected $db;
     protected $config;
 
     public function __construct()
     {
-        $this->db = Database::getInstance();
         $this->config = include('../config/config.php');
 
         // CSRF token

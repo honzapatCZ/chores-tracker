@@ -75,7 +75,7 @@ class InProgressState implements ChoreStateInterface
         // Get assignment data to add points
         $assignment = $this->choreAssignmentRepository->find($choreAssignmentId);
         if ($assignment) {
-            $this->userRepository->incrementPoints($assignment->user_id, $assignment->points);
+            $this->userRepository->incrementPoints($assignment->user_id, $assignment->getPoints());
         }
 
         return true;

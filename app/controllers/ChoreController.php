@@ -210,8 +210,8 @@ class ChoreController extends Controller
         // Use State Pattern through model
         if ($choreAssignment->complete()) {
             // Update points in session (for immediate UI update)
-            $_SESSION['user']['points'] += $choreAssignment->points;
-            View::addFlashMessage('success', "Úkol dokončen! Získali jste {$choreAssignment->points} bodů.");
+            $_SESSION['user']['points'] += $choreAssignment->getPoints();
+            View::addFlashMessage('success', "Úkol dokončen! Získali jste {$choreAssignment->getPoints()} bodů.");
         } else {
             View::addFlashMessage('danger', 'Tento úkol nelze v aktuálním stavu dokončit.');
         }

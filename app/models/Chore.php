@@ -18,9 +18,12 @@ class Chore
     public ?string $updated_at = null;
     public string $frequency = 'once';
     public int $estimated_time = 0;
-    public ?string $created_by_name = null;
-    public ?string $category_name = null;
-    public ?string $category_color = null;
+
+    // Associated objects (loaded by repository)
+    public ?Category $category = null;
+    public ?User $createdByUser = null;
+
+    // Computed properties (loaded by repository for display)
     public ?string $last_completed_at = null;
     public ?string $in_progress_user = null;
 
@@ -41,9 +44,6 @@ class Chore
             $this->updated_at = $data['updated_at'] ?? null;
             $this->frequency = $data['frequency'] ?? 'once';
             $this->estimated_time = (int) ($data['estimated_time'] ?? 0);
-            $this->created_by_name = $data['created_by_name'] ?? null;
-            $this->category_name = $data['category_name'] ?? null;
-            $this->category_color = $data['category_color'] ?? null;
             $this->last_completed_at = $data['last_completed_at'] ?? null;
             $this->in_progress_user = $data['in_progress_user'] ?? null;
         }
@@ -98,6 +98,30 @@ class Chore
         return (bool) $this->is_active;
     }
 
+    /**
+     * Gets category name (from associated category object).
+     */
+    public function getCategoryName(): ?string
+    {
+        return $this->category ? $this->category->name : null;
+    }
+
+    /**
+     * Gets category color (from associated category object).
+     */
+    public function getCategoryColor(): ?string
+    {
+        return $this->category ? $this->category->color : null;
+    }
+
+    /**
+     * Gets created by username (from associated user object).
+     */
+    public function getCreatedByName(): ?string
+    {
+        return $this->createdByUser ? $this->createdByUser->username : null;
+    }
+    
     // Setters
     public function setTitle(string $title): void { $this->title = $title; }
     public function setDescription(string $description): void { $this->description = $description; }
@@ -108,9 +132,8 @@ class Chore
     public function setIsActive(int $isActive): void { $this->is_active = $isActive; }
 
     /**
-     * Gets data as array for view.
-     *
-     * @return array<string, mixed>
+     * Gets data as an array for the view.
+     * Only includes columns from chores table.
      */
     public function toArray(): array
     {
@@ -127,5 +150,23 @@ class Chore
             'frequency' => $this->frequency,
             'estimated_time' => $this->estimated_time
         ];
+    }
+
+    /**
+     * Magic getter for Twig template access.
+     * Allows accessing properties via getter methods.
+     * 
+     * @param string $name Property name
+     * @return mixed Property value
+     */
+    public function __get(string $name)
+    {
+        $method = 'get' . str_replace('_', '', ucwords($name, '_'));
+        if (method_exists($this, $method)) {
+            return $this->$method();
+        }
+        
+        // Fallback to direct property access
+        return $this->$name ?? null;
     }
 }

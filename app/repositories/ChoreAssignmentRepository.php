@@ -3,6 +3,9 @@ namespace App\Repositories;
 
 use App\Core\Database;
 use App\Models\ChoreAssignment;
+use App\Models\Chore;
+use App\Models\User;
+use App\Models\Category;
 
 /**
  * Repository for user chores (assignments).
@@ -20,19 +23,57 @@ class ChoreAssignmentRepository implements IRepository
     }
 
     /**
-     * Finds a user chore by ID.
+     * Finds a user chore by ID with associated objects.
      */
     public function find(int $id): ?ChoreAssignment
     {
         $data = $this->db->fetch(
-            'SELECT uc.*, c.title, c.description, c.points, cat.name as category_name 
-             FROM user_chores uc 
-             JOIN chores c ON uc.chore_id = c.id 
-             LEFT JOIN categories cat ON c.category_id = cat.id 
-             WHERE uc.id = ?',
+            'SELECT uc.* FROM user_chores uc WHERE uc.id = ?',
             [$id]
         );
-        return $data ? new ChoreAssignment($data) : null;
+        
+        if (!$data) {
+            return null;
+        }
+
+        $assignment = new ChoreAssignment($data);
+        
+        // Load associated chore
+        if ($assignment->chore_id) {
+            $choreData = $this->db->fetch(
+                'SELECT c.* FROM chores c WHERE c.id = ?',
+                [$assignment->chore_id]
+            );
+            if ($choreData) {
+                $chore = new Chore($choreData);
+                
+                // Load associated category for chore
+                if ($chore->category_id) {
+                    $categoryData = $this->db->fetch(
+                        'SELECT * FROM categories WHERE id = ?',
+                        [$chore->category_id]
+                    );
+                    if ($categoryData) {
+                        $chore->category = new Category($categoryData);
+                    }
+                }
+                
+                $assignment->chore = $chore;
+            }
+        }
+
+        // Load associated user
+        if ($assignment->user_id) {
+            $userData = $this->db->fetch(
+                'SELECT * FROM users WHERE id = ?',
+                [$assignment->user_id]
+            );
+            if ($userData) {
+                $assignment->user = new User($userData);
+            }
+        }
+
+        return $assignment;
     }
 
     /**
@@ -76,7 +117,7 @@ class ChoreAssignmentRepository implements IRepository
     }
 
     /**
-     * Gets user chores for a user.
+     * Gets user chores for a user with associated objects.
      *
      * @return array<int, ChoreAssignment>
      */
@@ -84,27 +125,48 @@ class ChoreAssignmentRepository implements IRepository
     {
         if ($status) {
             $result = $this->db->fetchAll(
-                'SELECT uc.*, c.title, c.points, cat.name as category_name 
-                 FROM user_chores uc 
-                 JOIN chores c ON uc.chore_id = c.id 
-                 LEFT JOIN categories cat ON c.category_id = cat.id 
+                'SELECT uc.* FROM user_chores uc 
                  WHERE uc.user_id = ? AND uc.status = ? 
                  ORDER BY uc.assigned_at DESC',
                 [$userId, $status]
             );
         } else {
             $result = $this->db->fetchAll(
-                'SELECT uc.*, c.title, c.points, cat.name as category_name 
-                 FROM user_chores uc 
-                 JOIN chores c ON uc.chore_id = c.id 
-                 LEFT JOIN categories cat ON c.category_id = cat.id 
+                'SELECT uc.* FROM user_chores uc 
                  WHERE uc.user_id = ? 
                  ORDER BY uc.assigned_at DESC',
                 [$userId]
             );
         }
+
         return array_map(function ($data) {
-            return new ChoreAssignment($data);
+            $assignment = new ChoreAssignment($data);
+            
+            // Load associated chore
+            if ($assignment->chore_id) {
+                $choreData = $this->db->fetch(
+                    'SELECT c.* FROM chores c WHERE c.id = ?',
+                    [$assignment->chore_id]
+                );
+                if ($choreData) {
+                    $chore = new Chore($choreData);
+                    
+                    // Load associated category for chore
+                    if ($chore->category_id) {
+                        $categoryData = $this->db->fetch(
+                            'SELECT * FROM categories WHERE id = ?',
+                            [$chore->category_id]
+                        );
+                        if ($categoryData) {
+                            $chore->category = new Category($categoryData);
+                        }
+                    }
+                    
+                    $assignment->chore = $chore;
+                }
+            }
+
+            return $assignment;
         }, $result);
     }
 
@@ -181,14 +243,11 @@ class ChoreAssignmentRepository implements IRepository
     }
 
     /**
-     * Gets assignment for a chore and user.
+     * Gets assignment for a chore and user with associated objects.
      */
     public function getAssignment(int $choreId, int $userId, ?string $status = null): ?ChoreAssignment
     {
-        $query = "SELECT uc.*, c.title, c.description, c.points, cat.name as category_name
-                  FROM user_chores uc
-                  JOIN chores c ON uc.chore_id = c.id
-                  LEFT JOIN categories cat ON c.category_id = cat.id
+        $query = "SELECT uc.* FROM user_chores uc
                   WHERE uc.chore_id = ? AND uc.user_id = ?";
         $params = [$choreId, $userId];
 
@@ -200,7 +259,49 @@ class ChoreAssignmentRepository implements IRepository
         $query .= " ORDER BY uc.assigned_at DESC LIMIT 1";
 
         $result = $this->db->fetch($query, $params);
-        return $result ? new ChoreAssignment($result) : null;
+        
+        if (!$result) {
+            return null;
+        }
+
+        $assignment = new ChoreAssignment($result);
+        
+        // Load associated chore
+        if ($assignment->chore_id) {
+            $choreData = $this->db->fetch(
+                'SELECT c.* FROM chores c WHERE c.id = ?',
+                [$assignment->chore_id]
+            );
+            if ($choreData) {
+                $chore = new Chore($choreData);
+                
+                // Load associated category for chore
+                if ($chore->category_id) {
+                    $categoryData = $this->db->fetch(
+                        'SELECT * FROM categories WHERE id = ?',
+                        [$chore->category_id]
+                    );
+                    if ($categoryData) {
+                        $chore->category = new Category($categoryData);
+                    }
+                }
+                
+                $assignment->chore = $chore;
+            }
+        }
+
+        // Load associated user
+        if ($assignment->user_id) {
+            $userData = $this->db->fetch(
+                'SELECT * FROM users WHERE id = ?',
+                [$assignment->user_id]
+            );
+            if ($userData) {
+                $assignment->user = new User($userData);
+            }
+        }
+
+        return $assignment;
     }
 
     /**
@@ -280,43 +381,65 @@ class ChoreAssignmentRepository implements IRepository
     }
 
     /**
-     * Gets completed assignments for a chore.
+     * Gets completed assignments for a chore with associated user objects.
      *
      * @return array<int, ChoreAssignment>
      */
     public function getCompletedAssignments(int $choreId): array
     {
         $results = $this->db->fetchAll("
-            SELECT uc.*, u.username, u.profile_image
-            FROM user_chores uc
-            JOIN users u ON uc.user_id = u.id
+            SELECT uc.* FROM user_chores uc
             WHERE uc.chore_id = ? 
             AND uc.status = 'completed'
             ORDER BY uc.completed_at DESC
         ", [$choreId]);
 
         return array_map(function ($data) {
-            return new ChoreAssignment($data);
+            $assignment = new ChoreAssignment($data);
+            
+            // Load associated user
+            if ($assignment->user_id) {
+                $userData = $this->db->fetch(
+                    'SELECT * FROM users WHERE id = ?',
+                    [$assignment->user_id]
+                );
+                if ($userData) {
+                    $assignment->user = new User($userData);
+                }
+            }
+
+            return $assignment;
         }, $results);
     }
 
     /**
-     * Gets chore activity (all assignments).
+     * Gets chore activity (all assignments) with associated user objects.
      *
      * @return array<int, ChoreAssignment>
      */
     public function getChoreActivity(int $choreId): array
     {
         $results = $this->db->fetchAll("
-            SELECT uc.*, u.username, u.profile_image
-            FROM user_chores uc
-            JOIN users u ON uc.user_id = u.id
+            SELECT uc.* FROM user_chores uc
             WHERE uc.chore_id = ? 
             ORDER BY uc.assigned_at DESC
         ", [$choreId]);
 
         return array_map(function ($data) {
-            return new ChoreAssignment($data);
+            $assignment = new ChoreAssignment($data);
+            
+            // Load associated user
+            if ($assignment->user_id) {
+                $userData = $this->db->fetch(
+                    'SELECT * FROM users WHERE id = ?',
+                    [$assignment->user_id]
+                );
+                if ($userData) {
+                    $assignment->user = new User($userData);
+                }
+            }
+
+            return $assignment;
         }, $results);
     }
 

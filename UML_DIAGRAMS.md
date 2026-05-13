@@ -156,6 +156,7 @@ classDiagram
         +update(table, data, where, params)
         +beginTransaction()
         +commit()
+        +rollback()
     }
 
     class Router {
@@ -180,12 +181,19 @@ classDiagram
     }
 
     class Controller {
-        -db: Database
         +requireAuth()
         +requireRole(role)
         +validateCsrfToken()
         +sanitize(input)
         +jsonResponse(data, status)
+    }
+
+    class Container {
+        -bindings: array
+        -instances: array
+        +bind(abstract, concrete)
+        +make(abstract)
+        +singleton(abstract, concrete)
     }
 
     %% Controllers
@@ -340,6 +348,21 @@ classDiagram
         +create(stateName) ChoreStateInterface
     }
 
+    %% Builder Pattern
+    class BuilderInterface {
+        <<interface>>
+        +build()
+    }
+
+    class ChoreFilterBuilder {
+        -filters: array
+        +create() ChoreFilterBuilder
+        +withSearch(search) ChoreFilterBuilder
+        +withCategory(categoryId) ChoreFilterBuilder
+        +withInactive(showInactive) ChoreFilterBuilder
+        +build() array
+    }
+
     %% Domain relationships
     User "1" -- "*" Chore : creates
     User "1" -- "*" ChoreAssignment : assigned
@@ -375,11 +398,15 @@ classDiagram
     ChoreStateFactory --> ChoreStateInterface
     ChoreAssignment --> ChoreStateFactory : uses
 
+    %% Builder relationships
+    BuilderInterface <|.. ChoreFilterBuilder
+    ChoreController ..> ChoreFilterBuilder : uses
+
     %% Core dependencies
-    Controller o-- Database
     Controller o-- Auth
     Controller o-- View
     Router --> Controller
+    Container --> Controller : resolves
 
     %% Controller inheritance
     Controller <|-- AuthController
@@ -412,10 +439,11 @@ classDiagram
 
 **Popis vrstev architektury:**
 - **Domain Models**: User, Chore, ChoreAssignment, Category, Reward - doménové entity
-- **Core Components**: Database, Router, View, Auth, Controller - základní komponenty frameworku
+- **Core Components**: Database, Router, View, Auth, Controller, Container - základní komponenty frameworku
 - **Controllers**: AuthController, HomeController, DashboardController, ChoreController, UserController, AdminController, RewardController, LeaderboardController, ApiController, SseController - aplikační logika
 - **Repository Layer**: UserRepository, ChoreRepository, ChoreAssignmentRepository, RewardRepository, CategoryRepository - datová vrstva
 - **State Pattern**: ChoreStateInterface, InProgressState, CompletedState, RejectedState, ChoreStateFactory - řízení stavů úkolů
+- **Builder Pattern**: BuilderInterface, ChoreFilterBuilder - tvorba komplexních filtrů
 
 ---
 
@@ -460,52 +488,72 @@ graph LR
     Manager((Manager))
     Admin((Admin))
 
-    UC1(UC-001: Přihlášení)
-    UC2(UC-002: Přijetí úkolu)
-    UC3(UC-003: Dokončení úkolu)
-    UC4(UC-004: Nákup odměny)
-    UC5(UC-005: Správa úkolů)
-    UC6(UC-006: Správa uživatelů)
-    UC7(UC-007: Filtrace a vyhledávání)
-    UC8(UC-008: Real-time Leaderboard)
-    UC9(UC-009: Úprava profilu a Avatar)
-    UC10(UC-010: Odhlášení ze systému)
-    UC11(UC-011: Prohlížení Moje úkoly)
-    UC12(UC-012: Správa odměn)
+    %% Hierarchie aktorů
+    Manager ---|inherits| Uživatel
+    Admin ---|inherits| Manager
 
+    UC1(UC-001: Přihlášení uživatele)
+    UC2(UC-002: Odhlášení ze systému)
+    UC3(UC-003: Prohlížení Dashboardu)
+    UC4(UC-004: Prohlížení seznamu úkolů)
+    UC5(UC-005: Prohlížení detailu úkolu)
+    UC6(UC-006: Přijetí úkolu)
+    UC7(UC-007: Dokončení úkolu)
+    UC8(UC-008: Odmítnutí úkolu)
+    UC9(UC-009: Prohlížení Moje úkoly)
+    UC10(UC-010: Filtrace a vyhledávání úkolů)
+    UC11(UC-011: Správa úkolů CRUD)
+    UC12(UC-012: Prohlížení profilu)
+    UC13(UC-013: Úprava profilu a Avatar)
+    UC14(UC-014: Prohlížení odměn)
+    UC15(UC-015: Detail odměny)
+    UC16(UC-016: Nákup odměny)
+    UC17(UC-017: Správa odměn CRUD)
+    UC18(UC-018: Prohlížení žebříčku)
+    UC19(UC-019: Real-time aktualizace žebříčku)
+    UC20(UC-020: Správa uživatelů CRUD)
+
+    %% Vztahy mezi use cases (include/extend)
+    UC6 -.->|<<include>>| UC4
+    UC6 -.->|<<include>>| UC5
+    UC7 -.->|<<include>>| UC5
+    UC7 -.->|<<include>>| UC9
+    UC8 -.->|<<include>>| UC5
+    UC8 -.->|<<include>>| UC9
+    UC16 -.->|<<include>>| UC15
+
+    %% Uživatel - základní operace
     Uživatel --> UC1
     Uživatel --> UC2
     Uživatel --> UC3
     Uživatel --> UC4
+    Uživatel --> UC5
+    Uživatel --> UC6
     Uživatel --> UC7
     Uživatel --> UC8
     Uživatel --> UC9
     Uživatel --> UC10
-    Uživatel --> UC11
+    Uživatel --> UC12
+    Uživatel --> UC13
+    Uživatel --> UC14
+    Uživatel --> UC15
+    Uživatel --> UC16
+    Uživatel --> UC18
+    Uživatel --> UC19
 
-    Manager --> UC1
-    Manager --> UC5
-    Manager --> UC7
-    Manager --> UC8
-    Manager --> UC9
-    Manager --> UC10
-    Manager --> UC12
+    %% Manager - rozšiřuje Uživatele o správu úkolů a odměn
+    Manager --> UC11
+    Manager --> UC17
 
-    Admin --> UC1
-    Admin --> UC5
-    Admin --> UC6
-    Admin --> UC7
-    Admin --> UC8
-    Admin --> UC9
-    Admin --> UC10
-    Admin --> UC12
+    %% Admin - rozšiřuje Managera o správu uživatelů
+    Admin --> UC20
 ```
 
 ---
 
 ## Sekvenční diagramy
 
-### 1. Průběh dokončení úkolu (UC-003)
+### 1. Průběh dokončení úkolu (UC-007)
 
 ```mermaid
 sequenceDiagram
@@ -565,7 +613,7 @@ sequenceDiagram
     end
 ```
 
-### 2. Průběh nákupu odměny (UC-004)
+### 2. Průběh nákupu odměny (UC-016)
 
 ```mermaid
 sequenceDiagram
@@ -657,34 +705,104 @@ sequenceDiagram
 
 ```mermaid
 graph TD
-    subgraph "Frontend (Browser)"
-        UI[User Interface - Twig/HTML/JS]
+    %% Externí aktér
+    Client[Client / Browser]
+
+    %% Hlavní komponenta aplikace
+    subgraph WebApp["WebApplication «component»"]
+        direction TB
+        
+        %% Port pro HTTP komunikaci
+        HTTPPort["httpPort"]
+        
+        %% Vnitřní komponenty
+        RouterComp["RouterComponent «component»"]
+        AuthComp["AuthComponent «component»"]
+        ChoreComp["ChoreManagementComponent «component»"]
+        UserComp["UserManagementComponent «component»"]
+        RewardComp["RewardManagementComponent «component»"]
+        ViewComp["ViewComponent «component»"]
+        PersistenceComp["PersistenceComponent «component»"]
+        
+        %% Rozhraní - Provided (kolečko)
+        IRouter["IRouter"]
+        IAuthService["IAuthService"]
+        IChoreService["IChoreService"]
+        IUserService["IUserService"]
+        IRewardService["IRewardService"]
+        IViewEngine["IViewEngine"]
+        IDatabase["IDatabase"]
+        
+        %% Rozhraní - Required (půlkruh)
+        RControllerResolver["IControllerResolver"]
+        RUserRepository["IUserRepository"]
+        RChoreRepository["IChoreRepository"]
+        RChoreAssignmentRepository["IChoreAssignmentRepository"]
+        RStateFactory["IStateFactory"]
+        RRewardRepository["IRewardRepository"]
+        
+        %% Port pro DB
+        DBPort["dbPort"]
     end
 
-    subgraph "Web Server (Apache/PHP)"
-        Router[Router]
-        Controllers[Controllers Layer]
-        Models[Domain Models Layer]
-        Repos[Repositories Layer]
-        States[State Machine Layer]
-        Twig[Twig Engine]
-    end
+    %% Externí databáze
+    DB[(MySQL Database)]
 
-    subgraph "Persistence"
-        DB[(MySQL Database)]
-    end
-
-    UI <--> Router
-    Router --> Controllers
-    Controllers --> Twig
-    Controllers --> Models
-    Controllers --> Repos
-    Models --> States
-    States --> Repos
-    Repos --> DB
-    Twig --> UI
+    %% Vztahy zvenčí
+    Client -->|HTTP Request| HTTPPort
+    HTTPPort --> RouterComp
+    
+    %% Provided rozhraní (komponenta nabízí)
+    RouterComp -.-> IRouter
+    AuthComp -.-> IAuthService
+    ChoreComp -.-> IChoreService
+    UserComp -.-> IUserService
+    RewardComp -.-> IRewardService
+    ViewComp -.-> IViewEngine
+    PersistenceComp -.-> IDatabase
+    
+    %% Required rozhraní (komponenta potřebuje)
+    RouterComp -.-> RControllerResolver
+    AuthComp -.-> RUserRepository
+    ChoreComp -.-> RChoreRepository
+    ChoreComp -.-> RChoreAssignmentRepository
+    ChoreComp -.-> RStateFactory
+    UserComp -.-> RUserRepository
+    UserComp -.-> RChoreAssignmentRepository
+    RewardComp -.-> RRewardRepository
+    RewardComp -.-> RUserRepository
+    
+    %% Závislosti mezi komponentami (přerušované šipky)
+    RouterComp -.->|uses| AuthComp
+    RouterComp -.->|resolves| ChoreComp
+    RouterComp -.->|resolves| UserComp
+    RouterComp -.->|resolves| RewardComp
+    ChoreComp -.->|requires| PersistenceComp
+    UserComp -.->|requires| PersistenceComp
+    RewardComp -.->|requires| PersistenceComp
+    AuthComp -.->|requires| PersistenceComp
+    ViewComp -.->|renders| RouterComp
+    
+    %% DB připojení přes port
+    PersistenceComp --> DBPort
+    DBPort --> DB
+    
+    %% Styling pro rozlišení provided/required
+    style IRouter fill:#90EE90,stroke:#333,stroke-width:2px
+    style IAuthService fill:#90EE90,stroke:#333,stroke-width:2px
+    style IChoreService fill:#90EE90,stroke:#333,stroke-width:2px
+    style IUserService fill:#90EE90,stroke:#333,stroke-width:2px
+    style IRewardService fill:#90EE90,stroke:#333,stroke-width:2px
+    style IViewEngine fill:#90EE90,stroke:#333,stroke-width:2px
+    style IDatabase fill:#90EE90,stroke:#333,stroke-width:2px
+    
+    style RControllerResolver fill:#FFB6C1,stroke:#333,stroke-width:2px
+    style RUserRepository fill:#FFB6C1,stroke:#333,stroke-width:2px
+    style RChoreRepository fill:#FFB6C1,stroke:#333,stroke-width:2px
+    style RChoreAssignmentRepository fill:#FFB6C1,stroke:#333,stroke-width:2px
+    style RStateFactory fill:#FFB6C1,stroke:#333,stroke-width:2px
+    style RRewardRepository fill:#FFB6C1,stroke:#333,stroke-width:2px
 ```
-
 ---
 
 ## Entity-Relationship Diagram (ERD)

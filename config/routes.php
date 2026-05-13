@@ -29,7 +29,7 @@ $router->add('/chores/{id}/delete', 'ChoreController', 'delete', 'POST');
 $router->add('/profile', 'UserController', 'profile', 'GET');
 $router->add('/profile/edit', 'UserController', 'editProfile', 'POST');
 $router->add('/leaderboard', 'LeaderboardController', 'index', 'GET');
-
+$router->add('/leaderboard/stream', 'LeaderboardController', 'stream', 'GET');
 // Rewards routes
 $router->add('/rewards', 'RewardController', 'list', 'GET');
 $router->add('/rewards/create', 'RewardController', 'create', 'GET');
@@ -52,9 +52,6 @@ $router->add('/admin/users/{id}/edit', 'AdminController', 'updateUser', 'POST');
 $router->add('/admin/users/{id}/toggle-status', 'AdminController', 'toggleUserStatus', 'POST');
 $router->add('/admin/users/{id}/reset-password', 'AdminController', 'resetPassword', 'POST');
 $router->add('/admin/users/{id}/delete', 'AdminController', 'deleteUser', 'POST');
-
-// SSE endpoint
-$router->add('/sse', 'SseController', 'stream', 'GET');
 
 // 404
 $router->add('/{any}', 'HomeController', 'notFound', 'GET');

@@ -8,7 +8,7 @@ namespace App\Builders;
  * Builder Pattern implementation for chore filter arrays.
  * Provides fluent interface for building complex filter conditions.
  */
-class ChoreFilterBuilder implements BuilderInterface
+class ChoreFilterBuilder implements IBuilder
 {
     /**
      * @var array Filter conditions

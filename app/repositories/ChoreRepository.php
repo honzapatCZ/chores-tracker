@@ -3,6 +3,8 @@ namespace App\Repositories;
 
 use App\Core\Database;
 use App\Models\Chore;
+use App\Models\Category;
+use App\Models\User;
 
 /**
  * Repository for chores.
@@ -20,36 +22,57 @@ class ChoreRepository implements IRepository
     }
 
     /**
-     * Finds a chore by ID.
+     * Finds a chore by ID with associated objects.
      */
     public function find(int $id): ?Chore
     {
         $data = $this->db->fetch("
-            SELECT c.*, u.username as created_by_name, cat.name as category_name, cat.color as category_color
-            FROM chores c
-            LEFT JOIN users u ON c.created_by = u.id
-            LEFT JOIN categories cat ON c.category_id = cat.id
-            WHERE c.id = ?
+            SELECT c.* FROM chores c WHERE c.id = ?
         ", [$id]);
-        return $data ? new Chore($data) : null;
+        
+        if (!$data) {
+            return null;
+        }
+
+        $chore = new Chore($data);
+        
+        // Load associated category
+        if ($chore->category_id) {
+            $categoryData = $this->db->fetch(
+                'SELECT * FROM categories WHERE id = ?',
+                [$chore->category_id]
+            );
+            if ($categoryData) {
+                $chore->category = new Category($categoryData);
+            }
+        }
+
+        // Load associated user (created by)
+        if ($chore->created_by) {
+            $userData = $this->db->fetch(
+                'SELECT * FROM users WHERE id = ?',
+                [$chore->created_by]
+            );
+            if ($userData) {
+                $chore->createdByUser = new User($userData);
+            }
+        }
+
+        return $chore;
     }
 
     /**
-     * Gets all chores with optional filters.
+     * Gets all chores with optional filters and associated objects.
      *
      * @param array<string, mixed> $filters Optional filters
      * @return array<int, Chore> Array of chores
      */
     public function getAll(array $filters = []): array
     {
-        $query = "SELECT c.*, u.username as created_by_name, cat.name as category_name, cat.color as category_color,
+        $query = "SELECT c.*,
                   (SELECT MAX(completed_at) FROM user_chores WHERE chore_id = c.id AND status = 'completed') as last_completed_at,
                   (SELECT u2.username FROM user_chores uc2 JOIN users u2 ON uc2.user_id = u2.id WHERE uc2.chore_id = c.id AND uc2.status = 'in_progress' LIMIT 1) as in_progress_user
-                  FROM chores c 
-                  LEFT JOIN users u ON c.created_by = u.id 
-                  LEFT JOIN categories cat ON c.category_id = cat.id
-                  WHERE 1=1";
-
+                  FROM chores c WHERE 1=1";
         $params = [];
 
         if (!(isset($filters['include_inactive']) && $filters['include_inactive'])) {
@@ -78,8 +101,33 @@ class ChoreRepository implements IRepository
         }
 
         $results = $this->db->fetchAll($query, $params);
+        
         return array_map(function($data) {
-            return new Chore($data);
+            $chore = new Chore($data);
+            
+            // Load associated category
+            if ($chore->category_id) {
+                $categoryData = $this->db->fetch(
+                    'SELECT * FROM categories WHERE id = ?',
+                    [$chore->category_id]
+                );
+                if ($categoryData) {
+                    $chore->category = new Category($categoryData);
+                }
+            }
+
+            // Load associated user (created by)
+            if ($chore->created_by) {
+                $userData = $this->db->fetch(
+                    'SELECT * FROM users WHERE id = ?',
+                    [$chore->created_by]
+                );
+                if ($userData) {
+                    $chore->createdByUser = new User($userData);
+                }
+            }
+
+            return $chore;
         }, $results);
     }
 

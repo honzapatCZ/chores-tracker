@@ -3,6 +3,7 @@ namespace App\Repositories;
 
 use App\Core\Database;
 use App\Models\Reward;
+use App\Models\User;
 
 /**
  * Repository for rewards.
@@ -20,20 +21,35 @@ class RewardRepository implements IRepository
     }
 
     /**
-     * Finds a reward by ID.
+     * Finds a reward by ID with associated objects.
      */
     public function find(int $id): ?Reward
     {
         $data = $this->db->fetch("
-            SELECT r.*, u.username as created_by_name
-            FROM rewards r
-            LEFT JOIN users u ON r.created_by = u.id
-            WHERE r.id = ?", [$id]);
-        return $data ? new Reward($data) : null;
+            SELECT r.* FROM rewards r WHERE r.id = ?", [$id]);
+        
+        if (!$data) {
+            return null;
+        }
+
+        $reward = new Reward($data);
+        
+        // Load associated user (created by)
+        if ($reward->created_by) {
+            $userData = $this->db->fetch(
+                'SELECT * FROM users WHERE id = ?',
+                [$reward->created_by]
+            );
+            if ($userData) {
+                $reward->createdByUser = new User($userData);
+            }
+        }
+
+        return $reward;
     }
 
     /**
-     * Gets all rewards.
+     * Gets all rewards with associated objects.
      *
      * @param array<string, mixed> $filters
      * @return array<int, Reward>
@@ -41,12 +57,23 @@ class RewardRepository implements IRepository
     public function getAll(array $filters = []): array
     {
         $results = $this->db->fetchAll("
-            SELECT r.*, u.username as created_by_name
-            FROM rewards r
-            LEFT JOIN users u ON r.created_by = u.id
-            ORDER BY r.created_at DESC");
+            SELECT r.* FROM rewards r ORDER BY r.created_at DESC");
+        
         return array_map(function($data) {
-            return new Reward($data);
+            $reward = new Reward($data);
+            
+            // Load associated user (created by)
+            if ($reward->created_by) {
+                $userData = $this->db->fetch(
+                    'SELECT * FROM users WHERE id = ?',
+                    [$reward->created_by]
+                );
+                if ($userData) {
+                    $reward->createdByUser = new User($userData);
+                }
+            }
+
+            return $reward;
         }, $results);
     }
 
@@ -86,23 +113,35 @@ class RewardRepository implements IRepository
     }
 
     /**
-     * Gets active rewards.
+     * Gets active rewards with associated objects.
      *
      * @return array<int, Reward>
      */
     public function getActive(): array
     {
         $results = $this->db->fetchAll("
-            SELECT r.*, u.username as created_by_name
-            FROM rewards r
-            LEFT JOIN users u ON r.created_by = u.id
+            SELECT r.* FROM rewards r
             WHERE r.is_active = 1
             ORDER BY r.created_at DESC");
+        
         return array_map(function($data) {
-            return new Reward($data);
+            $reward = new Reward($data);
+            
+            // Load associated user (created by)
+            if ($reward->created_by) {
+                $userData = $this->db->fetch(
+                    'SELECT * FROM users WHERE id = ?',
+                    [$reward->created_by]
+                );
+                if ($userData) {
+                    $reward->createdByUser = new User($userData);
+                }
+            }
+
+            return $reward;
         }, $results);
     }
-
+    
     /**
      * Activates a reward.
      */

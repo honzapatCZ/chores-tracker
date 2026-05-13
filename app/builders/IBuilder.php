@@ -3,12 +3,12 @@
 namespace App\Builders;
 
 /**
- * BuilderInterface
+ * IBuilder
  * 
  * Interface for builder classes implementing the Builder Pattern.
  * Defines the contract for building complex objects step by step.
  */
-interface BuilderInterface
+interface IBuilder
 {
     /**
      * Build and return the final object

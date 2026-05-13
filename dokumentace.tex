@@ -37,7 +37,7 @@ Systém rozlišuje tři role: \textbf{Uživatel} (plní úkoly), \textbf{Manager
 \chapter{Případy užití}
 % ============================================================
 
-Aplikace pokrývá celkem 12 případů užití. Níže jsou popsány klíčové z~nich -- ty, které definují hlavní hodnotový tok aplikace.
+Aplikace pokrývá celkem 20 případů užití. Níže jsou popsány klíčové z~nich -- ty, které definují hlavní hodnotový tok aplikace.
 
 \section{Diagram případů užití}
 
@@ -65,7 +65,7 @@ Následující sekce popisují pět klíčových případů užití, které pokr
   \item[Alternativní scénář -- A1 (neplatné údaje):] Systém zobrazí chybovou zprávu a ponechá uživatele na formuláři.
 \end{description}
 
-\subsection{UC-002: Přijetí úkolu}
+\subsection{UC-006: Přijetí úkolu}
 
 \begin{description}
   \item[Aktor:] Uživatel
@@ -80,7 +80,7 @@ Následující sekce popisují pět klíčových případů užití, které pokr
   \item[Alternativní scénář -- A1 (duplicita):] Systém detekuje existující aktivní přiřazení a zobrazí varování.
 \end{description}
 
-\subsection{UC-003: Dokončení úkolu}
+\subsection{UC-007: Dokončení úkolu}
 
 Toto je nejkomplexnější případ užití, protože zahrnuje State Pattern.
 
@@ -99,7 +99,7 @@ Toto je nejkomplexnější případ užití, protože zahrnuje State Pattern.
   \item[Alternativní scénář -- A2 (neplatný stav):] Pokud je úkol již dokončen, State Pattern zamítne přechod a body se nepřičtou.
 \end{description}
 
-\subsection{UC-004: Nákup odměny}
+\subsection{UC-016: Nákup odměny}
 
 \begin{description}
   \item[Aktor:] Uživatel
@@ -113,7 +113,7 @@ Toto je nejkomplexnější případ užití, protože zahrnuje State Pattern.
   \item[Alternativní scénář -- A1 (nedostatek bodů):] Systém nákup zamítne a zobrazí zprávu \textit{Nedostatek bodů}.
 \end{description}
 
-\subsection{UC-005: Správa úkolů}
+\subsection{UC-011: Správa úkolů (CRUD)
 
 \begin{description}
   \item[Aktor:] Manager / Admin
@@ -130,7 +130,7 @@ Toto je nejkomplexnější případ užití, protože zahrnuje State Pattern.
     \end{itemize}
 \end{description}
 
-\subsection{UC-006: Správa uživatelů}
+\subsection{UC-020: Správa uživatelů (CRUD)
 
 \begin{description}
   \item[Aktor:] Admin
@@ -197,14 +197,14 @@ Přiřazení úkolu (\texttt{ChoreAssignment}) prochází třemi stavy. Přechod
 \caption{Stavový diagram životního cyklu \texttt{ChoreAssignment}}
 \end{figure}
 
-\section{Sekvenční diagram -- dokončení úkolu (UC-003)}
+\section{Sekvenční diagram -- dokončení úkolu (UC-007)}
 
 Diagram zachycuje interakci mezi vrstvami při nejsložitějším use case -- dokončení úkolu se State Patternem.
 
 \begin{figure}[h]
 \centering
 \includegraphics[width=1.0\textwidth]{seq_complete.png}
-\caption{Sekvenční diagram -- UC-003: Dokončení úkolu}
+\caption{Sekvenční diagram -- UC-007: Dokončení úkolu}
 \end{figure}
 
 % ============================================================
@@ -244,7 +244,7 @@ Systém pracuje s~pěti tabulkami. Klíčová je tabulka \texttt{user\_chores}, 
 Celá aplikace je postavena na architektuře MVC implementované vlastním lightweight frameworkem v~\texttt{app/core/}:
 
 \begin{itemize}
-  \item \textbf{Model} -- doménové třídy (\texttt{User}, \texttt{Chore}, \texttt{UserChore}, \ldots) nesou data a business logiku (State Pattern). S~databází nekomunikují přímo.
+  \item \textbf{Model} -- doménové třídy (\texttt{User}, \texttt{Chore}, \texttt{ChoreAssignment}, \ldots) nesou data a business logiku (State Pattern). S~databází nekomunikují přímo.
   \item \textbf{View} -- Twig šablony v~\texttt{app/views/} generují HTML. Přistupují pouze k~datům předaným controllerem, žádná logika zde není.
   \item \textbf{Controller} -- přijímá HTTP požadavky přes \texttt{Router}, volá repozitáře a modely, předává výsledek do View. Základ poskytuje třída \texttt{Controller.php} s~CSRF ochranou, sanitizací vstupu a správou oprávnění.
 \end{itemize}

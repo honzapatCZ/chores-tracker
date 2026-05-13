@@ -106,7 +106,7 @@ class RewardController extends Controller
         }
 
         // Perform transaction - deduct points
-        $this->db->beginTransaction();
+        $this->rewardRepository->beginTransaction();
         
         try {
             // Deduct points
@@ -117,10 +117,10 @@ class RewardController extends Controller
             // Update session user points
             $_SESSION['user']['points'] = $newPoints;
             
-            $this->db->commit();
+            $this->rewardRepository->commit();
             View::addFlashMessage('success', 'Úspěšně jste si koupili odměnu: ' . $reward->title);
         } catch (\Exception $e) {
-            $this->db->rollback();
+            $this->rewardRepository->rollback();
             View::addFlashMessage('danger', 'Nastala chyba při uplatňování odměny: ' . $e->getMessage());
         }
 

@@ -7,21 +7,23 @@ use App\States\ChoreStateInterface;
 /**
  * Model for assigned chores (user_chores).
  * Business logic - data access is in ChoreAssignmentRepository.
+ * 
+ * Contains only columns from user_chores table.
+ * Related data is accessed via associated objects ($chore, $user).
  */
 class ChoreAssignment
 {
+    // Columns from user_chores table
     public ?int $id = null;
     public ?int $user_id = null;
     public ?int $chore_id = null;
     public string $status = 'in_progress';
     public ?string $assigned_at = null;
     public ?string $completed_at = null;
-    public string $title = '';
-    public string $description = '';
-    public int $points = 0;
-    public ?string $category_name = null;
-    public ?string $username = null;
-    public ?string $profile_image = null;
+
+    // Associated objects (loaded by repository)
+    public ?Chore $chore = null;
+    public ?User $user = null;
 
     /**
      * @param array<string, mixed> $data
@@ -35,12 +37,6 @@ class ChoreAssignment
             $this->status = $data['status'] ?? 'in_progress';
             $this->assigned_at = $data['assigned_at'] ?? null;
             $this->completed_at = $data['completed_at'] ?? null;
-            $this->title = $data['title'] ?? '';
-            $this->description = $data['description'] ?? '';
-            $this->points = (int) ($data['points'] ?? 0);
-            $this->category_name = $data['category_name'] ?? null;
-            $this->username = $data['username'] ?? null;
-            $this->profile_image = $data['profile_image'] ?? null;
         }
     }
 
@@ -98,6 +94,7 @@ class ChoreAssignment
 
     /**
      * Gets data as an array for the view.
+     * Only includes columns from user_chores table.
      */
     public function toArray(): array
     {
@@ -107,13 +104,73 @@ class ChoreAssignment
             'chore_id' => $this->chore_id,
             'status' => $this->status,
             'assigned_at' => $this->assigned_at,
-            'completed_at' => $this->completed_at,
-            'title' => $this->title,
-            'description' => $this->description,
-            'points' => $this->points,
-            'category_name' => $this->category_name,
-            'username' => $this->username,
-            'profile_image' => $this->profile_image
+            'completed_at' => $this->completed_at
         ];
+    }
+
+    /**
+     * Gets chore title (from associated chore object).
+     */
+    public function getTitle(): string
+    {
+        return $this->chore ? $this->chore->title : '';
+    }
+
+    /**
+     * Gets chore description (from associated chore object).
+     */
+    public function getDescription(): string
+    {
+        return $this->chore ? $this->chore->description : '';
+    }
+
+    /**
+     * Gets chore points (from associated chore object).
+     */
+    public function getPoints(): int
+    {
+        return $this->chore ? $this->chore->points : 0;
+    }
+
+    /**
+     * Gets category name (from associated chore object).
+     */
+    public function getCategoryName(): ?string
+    {
+        return $this->chore ? $this->chore->category_name : null;
+    }
+
+    /**
+     * Gets username (from associated user object).
+     */
+    public function getUsername(): ?string
+    {
+        return $this->user ? $this->user->username : null;
+    }
+
+    /**
+     * Gets profile image (from associated user object).
+     */
+    public function getProfileImage(): ?string
+    {
+        return $this->user ? $this->user->profile_image : null;
+    }
+
+    /**
+     * Magic getter for Twig template access.
+     * Allows accessing properties via getter methods.
+     * 
+     * @param string $name Property name
+     * @return mixed Property value
+     */
+    public function __get(string $name)
+    {
+        $method = 'get' . str_replace('_', '', ucwords($name, '_'));
+        if (method_exists($this, $method)) {
+            return $this->$method();
+        }
+        
+        // Fallback to direct property access
+        return $this->$name ?? null;
     }
 }

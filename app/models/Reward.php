@@ -7,6 +7,7 @@ namespace App\Models;
  */
 class Reward
 {
+    // Columns from rewards table
     public ?int $id = null;
     public string $title = '';
     public string $description = '';
@@ -14,7 +15,9 @@ class Reward
     public bool $is_active = true;
     public ?int $created_by = null;
     public ?string $created_at = null;
-    public string $created_by_name = ''; // for display purposes
+
+    // Associated objects (loaded by repository)
+    public ?User $createdByUser = null;
 
     /**
      * @param array<string, mixed> $data
@@ -28,7 +31,6 @@ class Reward
         $this->is_active = (bool) ($data['is_active'] ?? true);
         $this->created_by = isset($data['created_by']) ? (int) $data['created_by'] : null;
         $this->created_at = $data['created_at'] ?? null;
-        $this->created_by_name = $data['created_by_name'] ?? '';
     }
 
     // Getters
@@ -39,7 +41,14 @@ class Reward
     public function isActive(): bool { return $this->is_active; }
     public function getCreatedBy(): ?int { return $this->created_by; }
     public function getCreatedAt(): ?string { return $this->created_at; }
-    public function getCreatedByName(): string { return $this->created_by_name; }
+
+    /**
+     * Gets created by username (from associated user object).
+     */
+    public function getCreatedByName(): ?string
+    {
+        return $this->createdByUser ? $this->createdByUser->username : null;
+    }
 
     // Setters
     public function setTitle(string $title): void { $this->title = $title; }
@@ -83,5 +92,23 @@ class Reward
             'created_by' => $this->created_by,
             'created_at' => $this->created_at
         ];
+    }
+
+    /**
+     * Magic getter for Twig template access.
+     * Allows accessing properties via getter methods.
+     * 
+     * @param string $name Property name
+     * @return mixed Property value
+     */
+    public function __get(string $name)
+    {
+        $method = 'get' . str_replace('_', '', ucwords($name, '_'));
+        if (method_exists($this, $method)) {
+            return $this->$method();
+        }
+        
+        // Fallback to direct property access
+        return $this->$name ?? null;
     }
 }
