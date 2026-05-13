@@ -27,38 +27,18 @@ class ChoreRepository implements IRepository
     public function find(int $id): ?Chore
     {
         $data = $this->db->fetch("
-            SELECT c.* FROM chores c WHERE c.id = ?
+            SELECT c.*, cat.name as category_name, u.username as created_by_username
+            FROM chores c
+            LEFT JOIN categories cat ON c.category_id = cat.id
+            LEFT JOIN users u ON c.created_by = u.id
+            WHERE c.id = ?
         ", [$id]);
         
         if (!$data) {
             return null;
         }
 
-        $chore = new Chore($data);
-        
-        // Load associated category
-        if ($chore->category_id) {
-            $categoryData = $this->db->fetch(
-                'SELECT * FROM categories WHERE id = ?',
-                [$chore->category_id]
-            );
-            if ($categoryData) {
-                $chore->category = new Category($categoryData);
-            }
-        }
-
-        // Load associated user (created by)
-        if ($chore->created_by) {
-            $userData = $this->db->fetch(
-                'SELECT * FROM users WHERE id = ?',
-                [$chore->created_by]
-            );
-            if ($userData) {
-                $chore->createdByUser = new User($userData);
-            }
-        }
-
-        return $chore;
+        return $this->createChoreFromData($data);
     }
 
     /**
@@ -70,9 +50,12 @@ class ChoreRepository implements IRepository
     public function getAll(array $filters = []): array
     {
         $query = "SELECT c.*,
-                  (SELECT MAX(completed_at) FROM user_chores WHERE chore_id = c.id AND status = 'completed') as last_completed_at,
-                  (SELECT u2.username FROM user_chores uc2 JOIN users u2 ON uc2.user_id = u2.id WHERE uc2.chore_id = c.id AND uc2.status = 'in_progress' LIMIT 1) as in_progress_user
-                  FROM chores c WHERE 1=1";
+                  cat.name as category_name,
+                  u.username as created_by_username
+                  FROM chores c
+                  LEFT JOIN categories cat ON c.category_id = cat.id
+                  LEFT JOIN users u ON c.created_by = u.id
+                  WHERE 1=1";
         $params = [];
 
         if (!(isset($filters['include_inactive']) && $filters['include_inactive'])) {
@@ -103,31 +86,7 @@ class ChoreRepository implements IRepository
         $results = $this->db->fetchAll($query, $params);
         
         return array_map(function($data) {
-            $chore = new Chore($data);
-            
-            // Load associated category
-            if ($chore->category_id) {
-                $categoryData = $this->db->fetch(
-                    'SELECT * FROM categories WHERE id = ?',
-                    [$chore->category_id]
-                );
-                if ($categoryData) {
-                    $chore->category = new Category($categoryData);
-                }
-            }
-
-            // Load associated user (created by)
-            if ($chore->created_by) {
-                $userData = $this->db->fetch(
-                    'SELECT * FROM users WHERE id = ?',
-                    [$chore->created_by]
-                );
-                if ($userData) {
-                    $chore->createdByUser = new User($userData);
-                }
-            }
-
-            return $chore;
+            return $this->createChoreFromData($data);
         }, $results);
     }
 
@@ -158,84 +117,29 @@ class ChoreRepository implements IRepository
     }
 
     /**
-     * Counts active chores.
+     * Counts chores.
      */
     public function count(): int
     {
-        $result = $this->db->fetch('SELECT COUNT(*) as count FROM chores WHERE is_active = 1');
+        $result = $this->db->fetch('SELECT COUNT(*) as count FROM chores');
         return (int) ($result['count'] ?? 0);
     }
 
     /**
-     * Gets chores by category.
-     *
-     * @return array<int, Chore>
+     * Helper method to create Chore from database row with associated objects.
      */
-    public function getByCategory(int $categoryId, bool $includeInactive = false): array
+    private function createChoreFromData(array $data): Chore
     {
-        return $this->getAll([
-            'category_id' => $categoryId,
-            'include_inactive' => $includeInactive
-        ]);
-    }
-
-    /**
-     * Gets popular chores.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    public function getPopularChores(int $limit = 5): array
-    {
-        return $this->db->fetchAll("
-            SELECT c.title, COUNT(uc.id) as assignment_count
-            FROM chores c
-            LEFT JOIN user_chores uc ON c.id = uc.chore_id
-            GROUP BY c.id
-            ORDER BY assignment_count DESC
-            LIMIT " . intval($limit) . "
-        ");
-    }
-
-    /**
-     * Gets chore statistics for listing.
-     *
-     * @param array<string, mixed> $filters
-     * @return array<string, mixed>|null
-     */
-    public function getStatistics(array $filters = []): ?array
-    {
-        $query = "SELECT 
-                COUNT(*) as total_chores,
-                SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as available_chores,
-                AVG(points) as avg_points,
-                COUNT(DISTINCT category_id) as total_categories
-            FROM chores
-            WHERE 1=1";
-
-        if (!(isset($filters['include_inactive']) && $filters['include_inactive'])) {
-            $query .= " AND is_active = 1";
+        $chore = new Chore($data);
+        
+        if ($chore->category_id) {
+            $chore->category = new Category(['id' => $chore->category_id, 'name' => $data['category_name']]);
         }
 
-        return $this->db->fetch($query);
-    }
+        if ($chore->created_by) {
+            $chore->createdByUser = new User(['id' => $chore->created_by, 'username' => $data['created_by_username']]);
+        }
 
-    /**
-     * Gets chore statistics by category.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    public function getChoreStatsByCategory(): array
-    {
-        return $this->db->fetchAll("
-            SELECT 
-                cat.name as category,
-                COUNT(c.id) as count,
-                AVG(c.points) as avg_points,
-                SUM(c.points) as total_points
-            FROM chores c
-            JOIN categories cat ON c.category_id = cat.id
-            GROUP BY cat.id
-            ORDER BY count DESC
-        ");
+        return $chore;
     }
 }

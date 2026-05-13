@@ -71,11 +71,22 @@ class ChoreController extends Controller
         $choreIds = array_map(function ($chore) {
             return $chore->id;
         }, $chores);
-        $userActiveAssignments = $this->choreAssignmentRepository->getActiveAssignmentsForUser($_SESSION['user_id'], $choreIds);
-        $userActiveChoreIds = array_column($userActiveAssignments, 'chore_id');
+        
+        // Nahrazení getActiveAssignmentsForUser
+        $userActiveAssignments = [];
+        if (!empty($choreIds)) {
+            $userActiveAssignments = $this->choreAssignmentRepository->getAll([
+                'user_id' => $_SESSION['user_id'],
+                'status' => 'in_progress',
+                'chore_id' => $choreIds
+            ]);
+        }
+        $userActiveChoreIds = array_map(function ($assignment) {
+            return $assignment->chore_id;
+        }, $userActiveAssignments);
 
-        // Load statistics for the bottom section
-        $statsData = $this->choreRepository->getStatistics(['include_inactive' => $showInactive]);
+        // Load statistics for the bottom section - business logic in controller
+        $statsData = $this->calculateChoreListStats($showInactive);
 
         View::render('chores/list', [
             'title' => 'Seznam úkolů',
@@ -102,14 +113,17 @@ class ChoreController extends Controller
         $userId = $_SESSION['user_id'];
         $status = $this->sanitize($_GET['status'] ?? '');
 
-        $chores = $this->choreAssignmentRepository->getChoreAssignments($userId, $status);
+        $chores = $this->choreAssignmentRepository->getAll([
+    'user_id' => $userId,
+    'status' => $status ?: null
+]);
 
         // Fetch user points
         $user = $this->userRepository->find($userId);
         $totalPoints = $user->points ?? 0;
 
         // Calculate stats for the view
-        $allChoreAssignments = $this->choreAssignmentRepository->getChoreAssignments($userId); // All chores to calculate properly
+        $allChoreAssignments = $this->choreAssignmentRepository->getAll(['user_id' => $userId]); // All chores to calculate properly
         $stats = [
             'in_progress' => 0,
             'completed' => 0,
@@ -154,13 +168,18 @@ class ChoreController extends Controller
         }
 
         // Check assignment (only active)
-        $assigned = $this->choreAssignmentRepository->getAssignment($choreId, $userId, 'in_progress');
+        $assignments = $this->choreAssignmentRepository->getAll([
+    'chore_id' => $choreId,
+    'user_id' => $userId,
+    'status' => 'in_progress'
+]);
+$assigned = !empty($assignments) ? $assignments[0] : null;
 
         // Load activity (history and in progress)
-        $activity = $this->choreAssignmentRepository->getChoreActivity($choreId);
+        $activity = $this->choreAssignmentRepository->getAll(['chore_id' => $choreId]);
 
-        // Load statistics
-        $stats = $this->choreAssignmentRepository->getChoreStats($choreId);
+        // Load statistics - business logic in controller
+        $stats = $this->calculateChoreStats($choreId);
 
         // Load similar chores (by category)
         $similar_chores = $this->choreRepository->getAll(['category_id' => $chore->category_id, 'limit' => 3]);
@@ -193,11 +212,16 @@ class ChoreController extends Controller
         $userId = $_SESSION['user_id'];
 
         // fetch assignment
-        $choreAssignment = $this->choreAssignmentRepository->getAssignment($choreId, $userId, 'in_progress');
+        $assignments = $this->choreAssignmentRepository->getAll([
+            'chore_id' => $choreId,
+            'user_id' => $userId,
+            'status' => 'in_progress'
+        ]);
+        $choreAssignment = !empty($assignments) ? $assignments[0] : null;
 
-        // not assigned, try to assign
+        // not assigned, try to assign - business logic in controller
         if (!$choreAssignment) {
-            $assignmentId = $this->choreAssignmentRepository->assign($userId, $choreId);
+            $assignmentId = $this->assignChoreToUser($userId, $choreId);
             $choreAssignment = $this->choreAssignmentRepository->find($assignmentId);
         }
 
@@ -233,7 +257,12 @@ class ChoreController extends Controller
         $choreId = $params['id'];
         $userId = $_SESSION['user_id'];
 
-        $choreAssignment = $this->choreAssignmentRepository->getAssignment($choreId, $userId, 'in_progress');
+        $assignments = $this->choreAssignmentRepository->getAll([
+    'chore_id' => $choreId,
+    'user_id' => $userId,
+    'status' => 'in_progress'
+]);
+$choreAssignment = !empty($assignments) ? $assignments[0] : null;
 
         if (!$choreAssignment) {
             View::addFlashMessage('danger', 'Tento úkol nemáte přiřazen.');
@@ -273,12 +302,12 @@ class ChoreController extends Controller
             exit;
         }
 
-        $categoryId = $this->getOrCreateCategory($_POST['category_id'] ?? '', $_POST['new_category'] ?? '');
+        $categoryId = $this->categoryRepository->findOrCreateByName($_POST['new_category'] ?? '') ?: (int)($_POST['category_id'] ?? 0);
         $data = [
             'title' => $this->sanitize($_POST['title'] ?? ''),
             'description' => $_POST['description'] ?? '', // wysiwyg
             'points' => intval($_POST['points'] ?? 10),
-            'category_id' => $categoryId,
+            'category_id' => $categoryId ?: null,
             'frequency' => $this->sanitize($_POST['frequency'] ?? 'once'),
             'estimated_time' => intval($_POST['estimated_time'] ?? 30),
             'created_by' => $_SESSION['user_id']
@@ -327,16 +356,21 @@ class ChoreController extends Controller
         }
 
         // Check if already assigned
-        $existing = $this->choreAssignmentRepository->getAssignment($choreId, $userId, 'in_progress');
+        $existingAssignments = $this->choreAssignmentRepository->getAll([
+            'chore_id' => $choreId,
+            'user_id' => $userId,
+            'status' => 'in_progress'
+        ]);
+        $existing = !empty($existingAssignments) ? $existingAssignments[0] : null;
         if ($existing) {
             View::addFlashMessage('warning', 'Tento úkol již máte rozpracovaný.');
             header('Location: /chores/' . $choreId);
             exit;
         }
 
-        // Assign to self
+        // Assign to self - business logic in controller
         // in_progress = working on it
-        $assignmentId = $this->choreAssignmentRepository->assign($userId, $choreId);
+        $assignmentId = $this->assignChoreToUser($userId, $choreId);
 
         if ($assignmentId) {
             View::addFlashMessage('success', 'Úkol byl úspěšně přijat.');
@@ -382,12 +416,12 @@ class ChoreController extends Controller
         }
 
         $choreId = $params['id'];
-        $categoryId = $this->getOrCreateCategory($_POST['category_id'] ?? '', $_POST['new_category'] ?? '');
+        $categoryId = $this->categoryRepository->findOrCreateByName($_POST['new_category'] ?? '') ?: (int)($_POST['category_id'] ?? 0);
         $data = [
             'title' => $this->sanitize($_POST['title'] ?? ''),
             'description' => $_POST['description'] ?? '',
             'points' => intval($_POST['points'] ?? 10),
-            'category_id' => $categoryId,
+            'category_id' => $categoryId ?: null,
             'frequency' => $this->sanitize($_POST['frequency'] ?? 'once'),
             'estimated_time' => intval($_POST['estimated_time'] ?? 30),
             'is_active' => isset($_POST['is_active']) ? 1 : 0
@@ -479,15 +513,134 @@ class ChoreController extends Controller
         $newCategoryName = trim($this->sanitize($newCategoryName));
 
         if (!empty($newCategoryName)) {
-            $existing = $this->categoryRepository->findByName($newCategoryName);
-            if ($existing) {
-                return $existing->id;
-            }
-
-            $category = new \App\Models\Category(['name' => $newCategoryName]);
-            return $this->categoryRepository->create($category);
+            return $this->categoryRepository->findOrCreateByName($newCategoryName);
         }
 
         return !empty($existingId) ? intval($existingId) : null;
+    }
+
+    /**
+     * Calculate chore statistics - business logic moved from repository
+     *
+     * @param int $choreId
+     * @return array<string, mixed>
+     */
+    private function calculateChoreStats(int $choreId): array
+    {
+        $allAssignments = $this->choreAssignmentRepository->getAll(['chore_id' => $choreId]);
+        
+        $stats = [
+            'total_assignments' => 0,
+            'completed_count' => 0,
+            'in_progress_count' => 0,
+            'rejected_count' => 0,
+            'completion_rate' => 0,
+            'avg_completion_time' => 0
+        ];
+
+        if (empty($allAssignments)) {
+            return $stats;
+        }
+
+        $stats['total_assignments'] = count($allAssignments);
+        
+        $completedTimes = [];
+        foreach ($allAssignments as $assignment) {
+            switch ($assignment->status) {
+                case 'completed':
+                    $stats['completed_count']++;
+                    if ($assignment->completed_at && $assignment->assigned_at) {
+                        $completedTime = strtotime($assignment->completed_at) - strtotime($assignment->assigned_at);
+                        if ($completedTime > 0) {
+                            $completedTimes[] = $completedTime;
+                        }
+                    }
+                    break;
+                case 'in_progress':
+                    $stats['in_progress_count']++;
+                    break;
+                case 'rejected':
+                    $stats['rejected_count']++;
+                    break;
+            }
+        }
+
+        if ($stats['total_assignments'] > 0) {
+            $stats['completion_rate'] = round(($stats['completed_count'] / $stats['total_assignments']) * 100, 1);
+        }
+
+        if (!empty($completedTimes)) {
+            $stats['avg_completion_time'] = round(array_sum($completedTimes) / count($completedTimes) / 3600, 1); // in hours
+        }
+
+        return $stats;
+    }
+
+    /**
+     * Calculate chore list statistics - business logic moved from repository
+     *
+     * @param bool $includeInactive
+     * @return array<string, mixed>
+     */
+    private function calculateChoreListStats(bool $includeInactive = false): array
+    {
+        $filters = [];
+        if (!$includeInactive) {
+            $filters['is_active'] = 1;
+        }
+        
+        $allChores = $this->choreRepository->getAll($filters);
+        $allAssignments = $this->choreAssignmentRepository->getAll();
+        
+        $stats = [
+            'total_chores' => count($allChores),
+            'total_assignments' => count($allAssignments),
+            'completed_assignments' => 0,
+            'in_progress_assignments' => 0,
+            'rejected_assignments' => 0,
+            'total_points_awarded' => 0
+        ];
+        
+        foreach ($allAssignments as $assignment) {
+            switch ($assignment->status) {
+                case 'completed':
+                    $stats['completed_assignments']++;
+                    // Find chore to get points
+                    foreach ($allChores as $chore) {
+                        if ($chore->id == $assignment->chore_id) {
+                            $stats['total_points_awarded'] += $chore->points;
+                            break;
+                        }
+                    }
+                    break;
+                case 'in_progress':
+                    $stats['in_progress_assignments']++;
+                    break;
+                case 'rejected':
+                    $stats['rejected_assignments']++;
+                    break;
+            }
+        }
+        
+        return $stats;
+    }
+
+    /**
+     * Assign chore to user - business logic moved from repository
+     *
+     * @param int $userId
+     * @param int $choreId
+     * @return int|null Assignment ID
+     */
+    private function assignChoreToUser(int $userId, int $choreId): ?int
+    {
+        $assignment = new \App\Models\ChoreAssignment([
+            'user_id' => $userId,
+            'chore_id' => $choreId,
+            'status' => 'in_progress',
+            'assigned_at' => date('Y-m-d H:i:s')
+        ]);
+
+        return $this->choreAssignmentRepository->create($assignment);
     }
 }

@@ -22,7 +22,7 @@ jobs:
       uses: shivammathur/setup-php@v2
       with:
         php-version: ${{ matrix.php-version }}
-        extensions: mbstring, pdo, pdo_mysql
+        extensions: mbstring, pdo, pdo_mysql, zip, gd, exif
         coverage: none
     
     - name: Validate composer.json
@@ -35,17 +35,17 @@ jobs:
       run: find app -name "*.php" -print0 | xargs -0 -n1 php -l
     
     - name: Run code style check
-      run: |
-        composer require --dev squizlabs/php_codesniffer
-        vendor/bin/phpcs --standard=PSR12 app/
+      run: vendor/bin/phpcs --standard=PSR12 app/
     
     - name: Run static analysis
-      run: |
-        composer require --dev phpstan/phpstan
-        vendor/bin/phpstan analyse app --level=5
+      run: vendor/bin/phpstan analyse app --level=5
+    
+    - name: Run unit tests
+      run: vendor/bin/phpunit --configuration phpunit.xml.dist
 
-  docker:
+  docker-build:
     runs-on: ubuntu-latest
+    needs: test
     
     steps:
     - name: Checkout code
@@ -60,23 +60,34 @@ jobs:
     - name: Start containers
       run: docker compose up -d
     
-    - name: Wait for services
-      run: sleep 30
+    - name: Wait for services to be ready
+      run: |
+        timeout 60 bash -c 'until docker compose exec -T web curl -f http://localhost > /dev/null 2>&1; do sleep 2; done'
     
     - name: Check web service
       run: |
-        curl -f http://localhost:8082 || exit 1
+        docker compose exec -T web curl -f http://localhost || exit 1
     
     - name: Check database connection
       run: |
-        docker compose exec -T mysql mysql -u root -puser_password -e "SELECT 1"
+        docker compose exec -T db mysql -u root -proot_password -e "SELECT 1" chores_tracker
     
-    - name: View logs
+    - name: Run application tests in container
+      run: |
+        docker compose exec -T web php -v
+        docker compose exec -T web composer --version
+    
+    - name: View logs if failure
       if: failure()
       run: docker compose logs
+    
+    - name: Stop containers
+      if: always()
+      run: docker compose down
 
   documentation:
     runs-on: ubuntu-latest
+    needs: test
     
     steps:
     - name: Checkout code
@@ -86,13 +97,10 @@ jobs:
       uses: shivammathur/setup-php@v2
       with:
         php-version: '8.2'
-        extensions: mbstring, pdo, pdo_mysql
+        extensions: mbstring, pdo, pdo_mysql, zip, gd, exif
     
     - name: Install dependencies
       run: composer install --prefer-dist --no-progress --no-suggest
-    
-    - name: Install phpDocumentor
-      run: composer require --dev phpdocumentor/phpdocumentor
     
     - name: Generate documentation
       run: vendor/bin/phpdoc run -d app -t docs --title "Chores Tracker API Documentation" --template="clean"

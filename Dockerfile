@@ -31,11 +31,21 @@ COPY ./vendor /var/www/vendor
 # Install dependencies
 COPY composer.json composer.lock ./
 
-RUN composer install \
+# Install dependencies based on build argument
+ARG APP_ENV=production
+
+RUN if [ "$APP_ENV" = "production" ]; then \
+    composer install \
     --no-dev \
     --no-interaction \
     --prefer-dist \
-    --optimize-autoloader
+    --optimize-autoloader; \
+    else \
+    composer install \
+    --no-interaction \
+    --prefer-dist \
+    --optimize-autoloader; \
+    fi
 
 # Set permissions
 RUN chown -R www-data:www-data /var/www

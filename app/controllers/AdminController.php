@@ -18,16 +18,22 @@ use App\Repositories\UserRepository;
 class AdminController extends Controller
 {
     private UserRepository $userRepository;
+    private \App\Repositories\ChoreAssignmentRepository $choreAssignmentRepository;
 
     /**
      * Constructor with dependency injection.
      * 
      * @param UserRepository $userRepository Repository for user operations
+     * @param \App\Repositories\ChoreAssignmentRepository $choreAssignmentRepository Repository for chore assignments
      */
-    public function __construct(UserRepository $userRepository)
+    public function __construct(
+        UserRepository $userRepository,
+        \App\Repositories\ChoreAssignmentRepository $choreAssignmentRepository
+    )
     {
         parent::__construct();
         $this->userRepository = $userRepository;
+        $this->choreAssignmentRepository = $choreAssignmentRepository;
     }
 
     public function users()
@@ -105,7 +111,7 @@ class AdminController extends Controller
             exit;
         }
 
-        $userStats = $this->userRepository->getProfileStats($userId);
+        $userStats = $this->getUserProfileStats($userId);
 
         View::render('admin/edit_user', [
             'title' => 'Editovat uživatele',
@@ -135,7 +141,8 @@ class AdminController extends Controller
 
         // Kontrola duplicit (kromě aktuálního uživatele)
         // Check email
-        $existingEmail = $this->userRepository->findByEmail($data['email']);
+        $emailUsers = $this->userRepository->getAll(['email' => $data['email']]);
+        $existingEmail = !empty($emailUsers) ? $emailUsers[0] : null;
         if ($existingEmail && $existingEmail->id != $userId) {
             View::addFlashMessage('danger', 'Uživatel s tímto emailem již existuje.');
             header('Location: /admin/users/' . $userId . '/edit');
@@ -143,7 +150,8 @@ class AdminController extends Controller
         }
 
         // Check username
-        $existingUsername = $this->userRepository->findByUsername($data['username']);
+        $usernameUsers = $this->userRepository->getAll(['username' => $data['username']]);
+        $existingUsername = !empty($usernameUsers) ? $usernameUsers[0] : null;
         if ($existingUsername && $existingUsername->id != $userId) {
             View::addFlashMessage('danger', 'Uživatel s tímto uživatelským jménem již existuje.');
             header('Location: /admin/users/' . $userId . '/edit');
@@ -190,12 +198,14 @@ class AdminController extends Controller
         ];
 
         // Check duplicates
-        if ($this->userRepository->findByUsername($data['username'])) {
+        $usernameUsers = $this->userRepository->getAll(['username' => $data['username']]);
+        if (!empty($usernameUsers)) {
             View::addFlashMessage('danger', 'Uživatelské jméno již existuje.');
             header('Location: /admin/users');
             exit;
         }
-        if ($this->userRepository->findByEmail($data['email'])) {
+        $emailUsers = $this->userRepository->getAll(['email' => $data['email']]);
+        if (!empty($emailUsers)) {
             View::addFlashMessage('danger', 'Email již existuje.');
             header('Location: /admin/users');
             exit;
@@ -276,5 +286,41 @@ class AdminController extends Controller
         View::addFlashMessage('success', 'Uživatel byl úspěšně smazán.');
         header('Location: /admin/users');
         exit;
+    }
+
+    /**
+     * Get user profile statistics - business logic moved from repository
+     *
+     * @param int $userId
+     * @return array<string, mixed>
+     */
+    private function getUserProfileStats(int $userId): array
+    {
+        $assignments = $this->choreAssignmentRepository->getAll(['user_id' => $userId]);
+        $user = $this->userRepository->find($userId);
+        
+        $stats = [
+            'total_chores' => count($assignments),
+            'completed_chores' => 0,
+            'in_progress_chores' => 0,
+            'rejected_chores' => 0,
+            'total_points' => $user ? $user->points : 0
+        ];
+        
+        foreach ($assignments as $assignment) {
+            switch ($assignment->status) {
+                case 'completed':
+                    $stats['completed_chores']++;
+                    break;
+                case 'in_progress':
+                    $stats['in_progress_chores']++;
+                    break;
+                case 'rejected':
+                    $stats['rejected_chores']++;
+                    break;
+            }
+        }
+        
+        return $stats;
     }
 }

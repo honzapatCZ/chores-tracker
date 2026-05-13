@@ -43,7 +43,7 @@ class RewardController extends Controller
     {
         $this->requireAuth();
 
-        $rewards = $this->rewardRepository->getActive();
+        $rewards = $this->rewardRepository->getAll(['is_active' => true]);
 
         View::render('rewards/list', [
             'title' => 'Dostupné odměny',
@@ -106,7 +106,7 @@ class RewardController extends Controller
         }
 
         // Perform transaction - deduct points
-        $this->rewardRepository->beginTransaction();
+        $this->userRepository->beginTransaction();
         
         try {
             // Deduct points
@@ -117,10 +117,10 @@ class RewardController extends Controller
             // Update session user points
             $_SESSION['user']['points'] = $newPoints;
             
-            $this->rewardRepository->commit();
+            $this->userRepository->commit();
             View::addFlashMessage('success', 'Úspěšně jste si koupili odměnu: ' . $reward->title);
         } catch (\Exception $e) {
-            $this->rewardRepository->rollback();
+            $this->userRepository->rollback();
             View::addFlashMessage('danger', 'Nastala chyba při uplatňování odměny: ' . $e->getMessage());
         }
 
@@ -234,6 +234,37 @@ class RewardController extends Controller
     }
 
     /**
+     * Aktivuje odměnu (admin/manager).
+     */
+    public function activate($params)
+    {
+        $this->requireRole('manager');
+
+        if (!$this->validateCsrfToken()) {
+            View::addFlashMessage('danger', 'Neplatný CSRF token.');
+            header('Location: /rewards');
+            exit;
+        }
+
+        $rewardId = $params['id'];
+        $reward = $this->rewardRepository->find($rewardId);
+        
+        if (!$reward) {
+            View::addFlashMessage('danger', 'Odměna nenalezena.');
+            header('Location: /rewards');
+            exit;
+        }
+        
+        // Business logika pro aktivaci
+        $reward->activate();
+        $this->rewardRepository->update($reward);
+
+        View::addFlashMessage('success', 'Odměna byla aktivována.');
+        header('Location: /rewards');
+        exit;
+    }
+
+    /**
      * Smaže/deaktivuje odměnu (admin/manager).
      */
     public function delete($params)
@@ -247,7 +278,17 @@ class RewardController extends Controller
         }
 
         $rewardId = $params['id'];
-        $this->rewardRepository->deactivate($rewardId);
+        $reward = $this->rewardRepository->find($rewardId);
+        
+        if (!$reward) {
+            View::addFlashMessage('danger', 'Odměna nenalezena.');
+            header('Location: /rewards');
+            exit;
+        }
+        
+        // Business logika pro deaktivaci
+        $reward->deactivate();
+        $this->rewardRepository->update($reward);
 
         View::addFlashMessage('success', 'Odměna byla deaktivována.');
         header('Location: /rewards');

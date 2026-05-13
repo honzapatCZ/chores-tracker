@@ -49,7 +49,28 @@ class UserRepository implements IRepository
             $params[] = $filters['is_active'] ? 1 : 0;
         }
 
-        $query .= " ORDER BY created_at DESC";
+        if (isset($filters['email'])) {
+            $query .= " AND email = ?";
+            $params[] = $filters['email'];
+        }
+
+        if (isset($filters['username'])) {
+            $query .= " AND username = ?";
+            $params[] = $filters['username'];
+        }
+
+        // Default ordering, ale umožníme přepsat
+        $orderBy = $filters['order_by'] ?? 'created_at DESC';
+        $query .= " ORDER BY " . $orderBy;
+
+        // Podpora pro limit a offset
+        if (isset($filters['limit'])) {
+            $query .= " LIMIT " . intval($filters['limit']);
+            
+            if (isset($filters['offset'])) {
+                $query .= " OFFSET " . intval($filters['offset']);
+            }
+        }
 
         $results = $this->db->fetchAll($query, $params);
         return array_map(function($data) { return new User($data); }, $results);
@@ -88,48 +109,6 @@ class UserRepository implements IRepository
     {
         $result = $this->db->fetch('SELECT COUNT(*) as count FROM users');
         return (int) ($result['count'] ?? 0);
-    }
-
-    /**
-     * Finds a user by email.
-     */
-    public function findByEmail(string $email): ?User
-    {
-        $data = $this->db->fetch("SELECT * FROM users WHERE email = ?", [$email]);
-        return $data ? new User($data) : null;
-    }
-
-    /**
-     * Finds a user by username.
-     */
-    public function findByUsername(string $username): ?User
-    {
-        $data = $this->db->fetch("SELECT * FROM users WHERE username = ?", [$username]);
-        return $data ? new User($data) : null;
-    }
-
-    /**
-     * Gets leaderboard users.
-     *
-     * @return array<int, User>
-     */
-    public function getLeaderboard(int $limit = 10): array
-    {
-        $results = $this->db->fetchAll(
-            "SELECT id, username, points, profile_image FROM users WHERE is_active = 1 ORDER BY points DESC LIMIT " . intval($limit)
-        );
-        return array_map(function($data) { return new User($data); }, $results);
-    }
-
-    /**
-     * Increments user points.
-     */
-    public function incrementPoints(int $userId, int $amount): bool
-    {
-        return (bool) $this->db->query(
-            "UPDATE users SET points = points + ? WHERE id = ?",
-            [$amount, $userId]
-        );
     }
 
     /**

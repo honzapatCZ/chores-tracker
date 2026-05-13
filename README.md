@@ -50,6 +50,67 @@ A comprehensive web application for managing household or team tasks and rewards
    docker compose up -d
    ```
 
+## 🔧 CI/CD Pipeline
+
+The project includes comprehensive CI/CD pipelines using GitHub Actions:
+
+### Continuous Integration (CI)
+- **Automatic testing** on PHP 8.1, 8.2, and 8.3
+- **Code quality checks** with PHPCS (PSR12) and PHPStan
+- **Docker build validation** with service health checks
+- **Documentation generation** with phpDocumentor
+
+### Continuous Deployment (CD)
+- **Automated Docker image builds** on main branch pushes
+- **Multi-architecture support** via Docker Buildx
+- **Deployment readiness checks**
+
+### Running Tests Locally
+
+```bash
+# Run all tests
+composer test
+
+# Run code style checks
+composer check-style
+
+# Fix code style issues
+composer fix-style
+
+# Run static analysis
+composer analyse
+
+# Test Docker build and deployment
+.\scripts\test-build.bat  # Windows
+./scripts/test-build.sh   # Linux/macOS
+```
+
+### GitHub Actions Workflows
+
+1. **CI Workflow** (`.github/workflows/ci.yml`):
+   - Runs on every push and pull request
+   - Tests across multiple PHP versions
+   - Validates Docker compose setup
+
+2. **Deploy Workflow** (`.github/workflows/deploy.yml`):
+   - Runs on main branch pushes and version tags
+   - Builds and pushes Docker images
+   - Includes deployment simulation
+
+### Setting Up Secrets for Deployment
+
+For full deployment functionality, set these GitHub Secrets:
+
+1. `DOCKER_USERNAME` - Your Docker Hub username
+2. `DOCKER_PASSWORD` - Your Docker Hub password/token
+
+### Docker Images
+
+- **Production**: Built with `--no-dev` dependencies
+- **Development**: Includes dev dependencies for testing
+- **Testing**: Separate compose file for test environment (`docker-compose.test.yml`)
+   ```
+
 4. **Access the application**
    - Open http://localhost:8082 in your browser
    - Default credentials:

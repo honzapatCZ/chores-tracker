@@ -26,7 +26,10 @@ class RewardRepository implements IRepository
     public function find(int $id): ?Reward
     {
         $data = $this->db->fetch("
-            SELECT r.* FROM rewards r WHERE r.id = ?", [$id]);
+            SELECT r.*, u.username as created_by_username 
+            FROM rewards r 
+            LEFT JOIN users u ON r.created_by = u.id 
+            WHERE r.id = ?", [$id]);
         
         if (!$data) {
             return null;
@@ -34,15 +37,8 @@ class RewardRepository implements IRepository
 
         $reward = new Reward($data);
         
-        // Load associated user (created by)
         if ($reward->created_by) {
-            $userData = $this->db->fetch(
-                'SELECT * FROM users WHERE id = ?',
-                [$reward->created_by]
-            );
-            if ($userData) {
-                $reward->createdByUser = new User($userData);
-            }
+            $reward->createdByUser = new User(['id' => $reward->created_by, 'username' => $data['created_by_username']]);
         }
 
         return $reward;
@@ -56,21 +52,26 @@ class RewardRepository implements IRepository
      */
     public function getAll(array $filters = []): array
     {
-        $results = $this->db->fetchAll("
-            SELECT r.* FROM rewards r ORDER BY r.created_at DESC");
+        $query = "SELECT r.*, u.username as created_by_username 
+                  FROM rewards r 
+                  LEFT JOIN users u ON r.created_by = u.id 
+                  WHERE 1=1";
+        $params = [];
+
+        if (isset($filters['is_active'])) {
+            $query .= " AND r.is_active = ?";
+            $params[] = $filters['is_active'] ? 1 : 0;
+        }
+
+        $query .= " ORDER BY r.created_at DESC";
+        
+        $results = $this->db->fetchAll($query, $params);
         
         return array_map(function($data) {
             $reward = new Reward($data);
             
-            // Load associated user (created by)
             if ($reward->created_by) {
-                $userData = $this->db->fetch(
-                    'SELECT * FROM users WHERE id = ?',
-                    [$reward->created_by]
-                );
-                if ($userData) {
-                    $reward->createdByUser = new User($userData);
-                }
+                $reward->createdByUser = new User(['id' => $reward->created_by, 'username' => $data['created_by_username']]);
             }
 
             return $reward;
@@ -104,57 +105,11 @@ class RewardRepository implements IRepository
     }
 
     /**
-     * Counts active rewards.
+     * Counts rewards.
      */
     public function count(): int
     {
-        $result = $this->db->fetch('SELECT COUNT(*) as count FROM rewards WHERE is_active = 1');
+        $result = $this->db->fetch('SELECT COUNT(*) as count FROM rewards');
         return (int) ($result['count'] ?? 0);
-    }
-
-    /**
-     * Gets active rewards with associated objects.
-     *
-     * @return array<int, Reward>
-     */
-    public function getActive(): array
-    {
-        $results = $this->db->fetchAll("
-            SELECT r.* FROM rewards r
-            WHERE r.is_active = 1
-            ORDER BY r.created_at DESC");
-        
-        return array_map(function($data) {
-            $reward = new Reward($data);
-            
-            // Load associated user (created by)
-            if ($reward->created_by) {
-                $userData = $this->db->fetch(
-                    'SELECT * FROM users WHERE id = ?',
-                    [$reward->created_by]
-                );
-                if ($userData) {
-                    $reward->createdByUser = new User($userData);
-                }
-            }
-
-            return $reward;
-        }, $results);
-    }
-    
-    /**
-     * Activates a reward.
-     */
-    public function activate(int $id): bool
-    {
-        return (bool) $this->db->update('rewards', ['is_active' => 1], 'id = :id', ['id' => $id]);
-    }
-
-    /**
-     * Deactivates a reward.
-     */
-    public function deactivate(int $id): bool
-    {
-        return (bool) $this->db->update('rewards', ['is_active' => 0], 'id = :id', ['id' => $id]);
     }
 }

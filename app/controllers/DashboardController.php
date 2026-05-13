@@ -50,8 +50,8 @@ class DashboardController extends Controller
         // Load statistics
         $currentUser = $this->userRepository->find($userId);
 
-        // Count chores by status
-        $choreStats = $this->choreAssignmentRepository->countByStatus($userId);
+        // Count chores by status - business logic in controller
+        $choreStats = $this->countChoresByStatus($userId);
         $stats = [
             'total_points' => $currentUser->points,
             'in_progress_count' => $choreStats['in_progress'],
@@ -60,11 +60,18 @@ class DashboardController extends Controller
         ];
 
         // Load current chores
-        $currentChores = $this->choreAssignmentRepository->getChoreAssignments($userId, 'in_progress');
-        $currentChores = array_slice($currentChores, 0, 5);
+        $currentChores = $this->choreAssignmentRepository->getAll([
+            'user_id' => $userId,
+            'status' => 'in_progress',
+            'limit' => 5
+        ]);
 
         // Load leaderboard
-        $leaderboard = $this->userRepository->getLeaderboard(10);
+        $leaderboard = $this->userRepository->getAll([
+            'order_by' => 'points DESC',
+            'limit' => 10,
+            'is_active' => 1
+        ]);
 
         View::render('dashboard/index', [
             'title' => 'Dashboard',
@@ -73,5 +80,38 @@ class DashboardController extends Controller
             'currentChores' => $currentChores,
             'leaderboard' => $leaderboard
         ]);
+    }
+
+    /**
+     * Count chores by status - business logic moved from repository
+     *
+     * @param int $userId
+     * @return array<string, int>
+     */
+    private function countChoresByStatus(int $userId): array
+    {
+        $assignments = $this->choreAssignmentRepository->getAll(['user_id' => $userId]);
+        
+        $stats = [
+            'in_progress' => 0,
+            'completed' => 0,
+            'rejected' => 0
+        ];
+        
+        foreach ($assignments as $assignment) {
+            switch ($assignment->status) {
+                case 'in_progress':
+                    $stats['in_progress']++;
+                    break;
+                case 'completed':
+                    $stats['completed']++;
+                    break;
+                case 'rejected':
+                    $stats['rejected']++;
+                    break;
+            }
+        }
+        
+        return $stats;
     }
 }

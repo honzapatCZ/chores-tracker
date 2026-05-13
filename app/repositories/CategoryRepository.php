@@ -78,6 +78,20 @@ class CategoryRepository implements IRepository
     }
 
     /**
+     * Finds a category by name or creates it if it doesn't exist.
+     */
+    public function findOrCreateByName(string $name): int
+    {
+        $category = $this->findByName($name);
+        if ($category) {
+            return $category->id;
+        }
+
+        $category = new Category(['name' => $name]);
+        return $this->create($category);
+    }
+
+    /**
      * Counts categories.
      */
     public function count(): int

@@ -44,17 +44,20 @@ class UserController extends Controller
         // Load user
         $user = $this->userRepository->find($userId);
 
-        // Load statistics
-        $stats = $this->choreAssignmentRepository->getProfileStats($userId);
+        // Load statistics - business logic in controller
+        $stats = $this->getUserProfileStats($userId);
 
-        // Load recent achievements
-        $recentAchievements = $this->choreAssignmentRepository->getRecentAchievements($userId);
+        // Load recent achievements - business logic in controller
+        $recentAchievements = $this->getRecentAchievements($userId);
 
-        // Load favorite categories
-        $favoriteCategories = $this->choreAssignmentRepository->getFavoriteCategories($userId);
+        // Load favorite categories - business logic in controller
+        $favoriteCategories = $this->getFavoriteCategories($userId);
 
         // Get user rank in leaderboard
-        $leaderboard = $this->userRepository->getLeaderboard();
+        $leaderboard = $this->userRepository->getAll([
+            'order_by' => 'points DESC',
+            'is_active' => 1
+        ]);
         $rank = 0;
         foreach ($leaderboard as $index => $row) {
             if ($row->id == $userId) {
@@ -97,7 +100,8 @@ class UserController extends Controller
             }
 
             // Check for duplicates
-            $existingUser = $this->userRepository->findByEmail($email);
+            $emailUsers = $this->userRepository->getAll(['email' => $email]);
+            $existingUser = !empty($emailUsers) ? $emailUsers[0] : null;
 
             if ($existingUser && $existingUser->id != $userId) {
                 View::addFlashMessage('danger', 'Tento email je již používán.');
@@ -191,4 +195,105 @@ class UserController extends Controller
         exit;
     }
 
+    /**
+     * Get recent achievements - business logic moved from repository
+     *
+     * @param int $userId
+     * @return array<int, array<string, mixed>>
+     */
+    private function getRecentAchievements(int $userId): array
+    {
+        $assignments = $this->choreAssignmentRepository->getAll([
+            'user_id' => $userId,
+            'status' => 'completed',
+            'order_by' => 'completed_at DESC',
+            'limit' => 5
+        ]);
+        
+        $achievements = [];
+        foreach ($assignments as $assignment) {
+            $achievements[] = [
+                'chore_title' => $assignment->chore_title,
+                'points' => $assignment->chore_points,
+                'completed_at' => $assignment->completed_at
+            ];
+        }
+        
+        return $achievements;
+    }
+
+    /**
+     * Get favorite categories - business logic moved from repository
+     *
+     * @param int $userId
+     * @return array<int, array<string, mixed>>
+     */
+    private function getFavoriteCategories(int $userId): array
+    {
+        $assignments = $this->choreAssignmentRepository->getAll(['user_id' => $userId]);
+        
+        $categoryCounts = [];
+        foreach ($assignments as $assignment) {
+            if ($assignment->category_name) {
+                $categoryName = $assignment->category_name;
+                if (!isset($categoryCounts[$categoryName])) {
+                    $categoryCounts[$categoryName] = 0;
+                }
+                $categoryCounts[$categoryName]++;
+            }
+        }
+        
+        arsort($categoryCounts);
+        
+        $favoriteCategories = [];
+        $count = 0;
+        foreach ($categoryCounts as $categoryName => $categoryCount) {
+            $favoriteCategories[] = [
+                'name' => $categoryName,
+                'count' => $categoryCount
+            ];
+            $count++;
+            if ($count >= 3) {
+                break;
+            }
+        }
+        
+        return $favoriteCategories;
+    }
+
+    /**
+     * Get user profile statistics - business logic moved from repository
+     *
+     * @param int $userId
+     * @return array<string, mixed>
+     */
+    private function getUserProfileStats(int $userId): array
+    {
+        $assignments = $this->choreAssignmentRepository->getAll(['user_id' => $userId]);
+        $user = $this->userRepository->find($userId);
+        
+        $stats = [
+            'total_chores' => count($assignments),
+            'completed_chores' => 0,
+            'in_progress_chores' => 0,
+            'rejected_chores' => 0,
+            'total_points' => $user ? $user->points : 0
+        ];
+        
+        foreach ($assignments as $assignment) {
+            switch ($assignment->status) {
+                case 'completed':
+                    $stats['completed_chores']++;
+                    break;
+                case 'in_progress':
+                    $stats['in_progress_chores']++;
+                    break;
+                case 'rejected':
+                    $stats['rejected_chores']++;
+                    break;
+            }
+        }
+        
+        return $stats;
+    }
 }

@@ -32,7 +32,11 @@ class LeaderboardController extends Controller
     public function index()
     {
         // Fetch top 50 users for the dedicated page
-        $leaderboard = $this->userRepository->getLeaderboard(50);
+        $leaderboard = $this->userRepository->getAll([
+            'order_by' => 'points DESC',
+            'limit' => 50,
+            'is_active' => 1
+        ]);
 
         View::render('leaderboard/index', [
             'title' => 'Žebříček pracantů',
@@ -61,7 +65,11 @@ class LeaderboardController extends Controller
             }
 
             // Poll for leaderboard updates
-            $currentLeaderboard = $this->userRepository->getLeaderboard(50);
+            $currentLeaderboard = $this->userRepository->getAll([
+                'order_by' => 'points DESC',
+                'limit' => 50,
+                'is_active' => 1
+            ]);
             $currentLeaderboardArray = array_map(function($user) {
                 return $user->toArray();
             }, $currentLeaderboard);
